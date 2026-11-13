@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+\usepackage{microtype}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Placeholder text to be filled in by the team
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+% Entity / attribute names with underscores
+\newcommand{\ent}[1]{\texttt{\detokenize{#1}}}
+
+\title{\textbf{CS 341 Milestone 1: Celestial Body Database}}
+\author{CS 341 Database Systems, Fall 2026, IBA Karachi\\[4pt]
+Team members and ERPs: \todo{add names and ERPs here}}
+\date{Submitted 8 November 2026}
+
+\begin{document}
+\maketitle
+
+%====================================================================
+\section{Interview Information}
+
+\textbf{Interviewee:} \todo{name}, professor of particle physics, \todo{department and institution}
+
+\textbf{Date and format:} \todo{date}, \todo{in person, call, or video}
+
+\textbf{Recording link:} \todo{paste link here}
+
+\textbf{What we asked about:} \todo{two or three lines on the questions, for example how they find and use astronomical data, which tools they rely on, what frustrates them}
+
+\textbf{Key findings:}
+\begin{itemize}[nosep]
+  \item \todo{Finding 1: what they said about how they work with celestial data}
+  \item \todo{Finding 2}
+  \item \todo{Finding 3}
+\end{itemize}
+
+\textbf{How the interview shaped our design:} \todo{one or two lines linking findings to the rules and entities below, for example observations are logged per user and facility because of finding 2}
+
+%====================================================================
+\section{Business Scenario}
+
+Researchers and students working with astronomical data currently move between several sites. The NASA Exoplanet Archive covers exoplanets and their host stars, SIMBAD identifies objects and their literature, and the NASA/IPAC Extragalactic Database covers galaxies. Each uses its own names and formats. Our system is a celestial body database that keeps the major body types together in one schema, loaded with NASA data. Researchers can record observations tied to a facility, and students can browse the data and group bodies into their own projects.
+
+%====================================================================
+\section{Business Rules}
+
+\begin{enumerate}
+  \item Every user has exactly one role: admin, researcher, or student.
+  \item Only admins and researchers can add or edit celestial bodies and observations. Students have read access and can manage their own projects.
+  \item Every celestial body is exactly one of star, exoplanet, black hole, or galaxy, and the matching subtype record must exist.
+  \item Body names are unique.
+  \item Every exoplanet has exactly one host star. A star can host zero or many exoplanets.
+  \item A star or black hole belongs to at most one galaxy. A galaxy can contain many stars and black holes.
+  \item An exoplanet's discovery facility is optional, since some discoveries are historical or unknown.
+  \item Mass, radius, distance, and orbital period must be positive. Eccentricity must be between 0 and 1.
+  \item A black hole's class (stellar, intermediate, supermassive) must match its mass range.
+  \item Each observation is recorded by exactly one user, at exactly one facility, of exactly one body.
+  \item A galaxy, a star with exoplanets, or a body with observations cannot be hard-deleted. It is marked inactive instead.
+  \item A project is owned by exactly one user and can include many bodies. A body can appear in many projects.
+  \item Only a project's owner or an admin can modify or delete that project.
+\end{enumerate}
+
+%====================================================================
+\section{Initial ERD}
+
+Crow's Foot notation. \ent{CELESTIAL_BODY} is the supertype, and \ent{STAR}, \ent{EXOPLANET}, \ent{BLACK_HOLE}, and \ent{GALAXY} are subtypes that share its primary key. The four subtypes are disjoint and total: every body belongs to exactly one subtype and must belong to one.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{erd.png}
+  \caption{Initial ERD of the Celestial Body Database (Crow's Foot notation).}
+  \label{fig:erd}
+\end{figure}
+
+\subsection{Entities and attributes}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Entity} & \textbf{Attributes} \\
+\midrule
+\ent{USER} & \ent{user_id}, \ent{username}, \ent{email}, \ent{password_hash}, \ent{role}, \ent{institution} \\
+\ent{CELESTIAL_BODY} & \ent{body_id}, \ent{name}, \ent{body_type}, \ent{is_active}, \ent{created_at} \\
+\ent{STAR} & \ent{body_id}, \ent{galaxy_id}, \ent{spectral_type}, \ent{effective_temp}, \ent{stellar_mass}, \ent{stellar_radius}, \ent{distance_pc} \\
+\ent{EXOPLANET} & \ent{body_id}, \ent{host_star_id}, \ent{discovered_by_facility_id}, \ent{discovery_method}, \ent{discovery_year}, \ent{orbital_period}, \ent{semi_major_axis}, \ent{eccentricity}, \ent{planet_radius}, \ent{planet_mass} \\
+\ent{BLACK_HOLE} & \ent{body_id}, \ent{galaxy_id}, \ent{bh_class}, \ent{mass_solar}, \ent{spin}, \ent{event_horizon_radius} \\
+\ent{GALAXY} & \ent{body_id}, \ent{morphology}, \ent{redshift}, \ent{distance_mpc}, \ent{diameter_kpc}, \ent{apparent_magnitude} \\
+\ent{FACILITY} & \ent{facility_id}, \ent{name}, \ent{facility_type}, \ent{country}, \ent{operational_since} \\
+\ent{OBSERVATION} & \ent{observation_id}, \ent{body_id}, \ent{facility_id}, \ent{user_id}, \ent{observed_at}, \ent{wavelength_band}, \ent{notes} \\
+\ent{PROJECT} & \ent{project_id}, \ent{owner_id}, \ent{title}, \ent{description}, \ent{status}, \ent{start_date} \\
+\ent{PROJECT_BODY} & \ent{project_id}, \ent{body_id}, \ent{added_on} \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Relationships, cardinality, and participation}
+
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Relationship} & \textbf{Cardinality} & \textbf{Participation} \\
+\midrule
+\ent{CELESTIAL_BODY} to each subtype & 1 to 0..1 & Every body must have exactly one subtype row \\
+\ent{GALAXY} contains \ent{STAR} & 1 to 0..many & A star may have no galaxy \\
+\ent{GALAXY} contains \ent{BLACK_HOLE} & 1 to 0..many & A black hole may have no galaxy \\
+\ent{STAR} hosts \ent{EXOPLANET} & 1 to 0..many & Every exoplanet must have a host star \\
+\ent{FACILITY} discovered \ent{EXOPLANET} & 0..1 to 0..many & Discovery facility is optional \\
+\ent{CELESTIAL_BODY} observed in \ent{OBSERVATION} & 1 to 0..many & Every observation must have a body \\
+\ent{FACILITY} hosts \ent{OBSERVATION} & 1 to 0..many & Every observation must have a facility \\
+\ent{USER} records \ent{OBSERVATION} & 1 to 0..many & Every observation must have a user \\
+\ent{USER} owns \ent{PROJECT} & 1 to 0..many & Every project must have an owner \\
+\ent{PROJECT} to \ent{CELESTIAL_BODY} & many to many via \ent{PROJECT_BODY} & A project can be empty, and a body can be in no project \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

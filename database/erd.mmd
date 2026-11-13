@@ -1,0 +1,99 @@
+%% Final ERD (Crow's Foot) - Mermaid source.
+%% Render: paste into https://mermaid.live and export PNG/SVG, or preview in VS Code.
+%% Changes since Milestone 1 are explained in docs/02-database-design.md
+erDiagram
+    APP_USER ||--o{ OBSERVATION : records
+    APP_USER ||--o{ PROJECT : owns
+    FACILITY ||--o{ OBSERVATION : hosts
+    FACILITY |o--o{ EXOPLANET : discovered
+    CELESTIAL_BODY ||--o{ OBSERVATION : observed_in
+    CELESTIAL_BODY ||--o| STAR : is_a
+    CELESTIAL_BODY ||--o| EXOPLANET : is_a
+    CELESTIAL_BODY ||--o| BLACK_HOLE : is_a
+    CELESTIAL_BODY ||--o| GALAXY : is_a
+    GALAXY |o--o{ STAR : contains
+    GALAXY |o--o{ BLACK_HOLE : contains
+    STAR ||--o{ EXOPLANET : hosts
+    PROJECT ||--o{ PROJECT_BODY : contains
+    CELESTIAL_BODY ||--o{ PROJECT_BODY : included_in
+
+    APP_USER {
+        int user_id PK
+        varchar username UK
+        varchar email UK
+        text password_hash
+        varchar role
+        varchar institution
+        timestamptz created_at
+    }
+    FACILITY {
+        int facility_id PK
+        varchar name UK
+        varchar facility_type
+        varchar country
+        int operational_since
+    }
+    CELESTIAL_BODY {
+        int body_id PK
+        varchar name UK
+        varchar body_type
+        boolean is_active
+        timestamptz created_at
+    }
+    GALAXY {
+        int body_id PK,FK
+        varchar morphology
+        numeric redshift
+        numeric distance_mpc
+        numeric diameter_kpc
+        numeric apparent_magnitude
+    }
+    STAR {
+        int body_id PK,FK
+        int galaxy_id FK
+        varchar spectral_type
+        numeric effective_temp
+        numeric stellar_mass
+        numeric stellar_radius
+        numeric distance_pc
+    }
+    EXOPLANET {
+        int body_id PK,FK
+        int host_star_id FK
+        int discovered_by_facility_id FK
+        varchar discovery_method
+        int discovery_year
+        numeric orbital_period
+        numeric semi_major_axis
+        numeric eccentricity
+        numeric planet_radius
+        numeric planet_mass
+    }
+    BLACK_HOLE {
+        int body_id PK,FK
+        int galaxy_id FK
+        numeric mass_solar
+        numeric spin
+    }
+    OBSERVATION {
+        int observation_id PK
+        int body_id FK
+        int facility_id FK
+        int user_id FK
+        timestamptz observed_at
+        varchar wavelength_band
+        text notes
+    }
+    PROJECT {
+        int project_id PK
+        int owner_id FK
+        varchar title
+        text description
+        varchar status
+        date start_date
+    }
+    PROJECT_BODY {
+        int project_id PK,FK
+        int body_id PK,FK
+        date added_on
+    }
