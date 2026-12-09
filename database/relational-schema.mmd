@@ -1,0 +1,109 @@
+%% Relational schema: every table, column, key and foreign key with its ON DELETE action.
+%% Generated from the live database catalog (information_schema / pg_constraint).
+%% PK = primary key, FK = foreign key, UK = unique. varchar_50 means VARCHAR(50).
+erDiagram
+    celestial_body ||--o| galaxy : "body_id (CASCADE)"
+    galaxy |o--o{ star : "galaxy_id (SET NULL)"
+    celestial_body ||--o| star : "body_id (CASCADE)"
+    star ||--o{ exoplanet : "host_star_id (RESTRICT)"
+    celestial_body ||--o| exoplanet : "body_id (CASCADE)"
+    facility |o--o{ exoplanet : "discovered_by_facility_id (SET NULL)"
+    galaxy |o--o{ black_hole : "galaxy_id (SET NULL)"
+    celestial_body ||--o| black_hole : "body_id (CASCADE)"
+    app_user ||--o{ observation : "user_id (RESTRICT)"
+    celestial_body ||--o{ observation : "body_id (RESTRICT)"
+    facility ||--o{ observation : "facility_id (RESTRICT)"
+    app_user ||--o{ project : "owner_id (CASCADE)"
+    project ||--o{ project_body : "project_id (CASCADE)"
+    celestial_body ||--o{ project_body : "body_id (CASCADE)"
+    app_user |o--o{ activity_log : "changed_by (SET NULL)"
+    activity_log {
+        bigint log_id PK
+        varchar_50 table_name
+        varchar_10 operation
+        int record_id
+        int changed_by FK
+        timestamptz changed_at
+        jsonb old_data
+        jsonb new_data
+    }
+    app_user {
+        int user_id PK
+        varchar_50 username UK
+        varchar_255 email UK
+        text password_hash
+        varchar_20 role
+        varchar_150 institution
+        timestamptz created_at
+    }
+    black_hole {
+        int body_id PK,FK
+        int galaxy_id FK
+        numeric mass_solar
+        numeric spin
+    }
+    celestial_body {
+        int body_id PK
+        varchar_100 name UK
+        varchar_20 body_type
+        boolean is_active
+        timestamptz created_at
+    }
+    exoplanet {
+        int body_id PK,FK
+        int host_star_id FK
+        int discovered_by_facility_id FK
+        varchar_40 discovery_method
+        int discovery_year
+        numeric orbital_period
+        numeric semi_major_axis
+        numeric eccentricity
+        numeric planet_radius
+        numeric planet_mass
+    }
+    facility {
+        int facility_id PK
+        varchar_150 name UK
+        varchar_30 facility_type
+        varchar_80 country
+        int operational_since
+    }
+    galaxy {
+        int body_id PK,FK
+        varchar_20 morphology
+        numeric redshift
+        numeric distance_mpc
+        numeric diameter_kpc
+        numeric apparent_magnitude
+    }
+    observation {
+        int observation_id PK
+        int body_id FK
+        int facility_id FK
+        int user_id FK
+        timestamptz observed_at
+        varchar_20 wavelength_band
+        text notes
+    }
+    project {
+        int project_id PK
+        int owner_id FK,UK
+        varchar_150 title UK
+        text description
+        varchar_20 status
+        date start_date
+    }
+    project_body {
+        int project_id PK,FK
+        int body_id PK,FK
+        date added_on
+    }
+    star {
+        int body_id PK,FK
+        int galaxy_id FK
+        varchar_20 spectral_type
+        numeric effective_temp
+        numeric stellar_mass
+        numeric stellar_radius
+        numeric distance_pc
+    }

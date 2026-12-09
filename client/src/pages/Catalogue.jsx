@@ -1,9 +1,9 @@
 // Screen 4: Catalogue (list of bodies)   CRUD: R
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { get } from '../api.js';
 import { useAuth } from '../App.jsx';
-import { Alert, CrudTag, Loading, PageHeader, TYPE_LABEL, TypeBadge } from '../components/ui.jsx';
+import { CrudTag, LoadError, Loading, PageHeader, TYPE_LABEL, TypeBadge, useLoad } from '../components/ui.jsx';
 
 export default function Catalogue() {
   const { canEdit } = useAuth();
@@ -12,8 +12,6 @@ export default function Catalogue() {
   const status = params.get('status') || 'active';
   const page = Number(params.get('page') || 1);
   const [q, setQ] = useState(params.get('q') || '');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -22,10 +20,9 @@ export default function Catalogue() {
     setParams(next);
   };
 
-  useEffect(() => {
-    const qs = new URLSearchParams({ type, status, page, q: params.get('q') || '' });
-    get(`/bodies?${qs}`).then(setData).catch((e) => setError(e.message));
-  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new search cancels the previous one, so results always match the filters shown.
+  const qs = new URLSearchParams({ type, status, page, q: params.get('q') || '' }).toString();
+  const { data, error, reload } = useLoad((signal) => get(`/bodies?${qs}`, { signal }), [qs]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -50,8 +47,7 @@ export default function Catalogue() {
         <button className="btn">Search</button>
       </form>
 
-      <Alert>{error}</Alert>
-      {!data ? <Loading /> : (
+      {!data ? (error ? <LoadError message={error} onRetry={reload} /> : <Loading />) : (
         <section className="card">
           <p className="small muted">{data.total} bodies found</p>
           <table>

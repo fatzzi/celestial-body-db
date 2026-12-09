@@ -42,19 +42,22 @@ require('pg').types.setTypeParser(1082, (v) => v);
 // Per-request storage for the list of SQL statements that were run.
 const requestContext = new AsyncLocalStorage();
 
-function record(sql, params) {
+// opts.secret lists parameter positions (0-based) that must never be
+// shown, e.g. passwords: the SQL panel sends this log to the browser.
+function record(sql, params, opts = {}) {
   const store = requestContext.getStore();
   if (store) {
+    const secret = new Set(opts.secret || []);
     store.push({
       sql: sql.replace(/^\s*\n/, '').replace(/\s+$/, ''),
-      params: params && params.length ? params : undefined,
+      params: params && params.length ? params.map((p, i) => (secret.has(i) ? '********' : p)) : undefined,
     });
   }
 }
 
 // Run one query on any free pooled connection.
-async function query(sql, params = []) {
-  record(sql, params);
+async function query(sql, params = [], opts) {
+  record(sql, params, opts);
   return pool.query(sql, params);
 }
 
@@ -64,8 +67,8 @@ async function query(sql, params = []) {
 // acting; "true" means the setting lasts only until this transaction ends.
 async function transaction(userId, work) {
   const client = await pool.connect();
-  const tx = async (sql, params = []) => {
-    record(sql, params);
+  const tx = async (sql, params = [], opts) => {
+    record(sql, params, opts);
     return client.query(sql, params);
   };
   try {

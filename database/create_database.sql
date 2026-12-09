@@ -294,6 +294,10 @@ $$;
 -- fn_register_user(...) -> new user_id
 -- Hashes the password with bcrypt (gen_salt('bf')) before storing it.
 -- The plain-text password never touches a table.
+-- SECURITY DEFINER: runs with the owner's rights, because the app role
+-- has no INSERT privilege on app_user (06_roles.sql). This function is
+-- the ONLY way the app can create a user. Who may create which role is
+-- checked by the trigger trg_access_app_user (04_triggers.sql).
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_register_user(
     p_username     VARCHAR,
@@ -304,6 +308,8 @@ CREATE OR REPLACE FUNCTION fn_register_user(
 )
 RETURNS INT
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_user_id INT;
@@ -324,10 +330,15 @@ $$;
 -- fn_authenticate(username, password) -> the matching user (0 or 1 row)
 -- crypt(entered, stored_hash) re-hashes the entered password with the
 -- salt stored inside the hash; if it equals the stored hash, it matches.
+-- SECURITY DEFINER: the app role cannot read the password_hash column
+-- (06_roles.sql), so only this function can compare passwords. It returns
+-- the user's details, never the hash.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_authenticate(p_username VARCHAR, p_password TEXT)
 RETURNS TABLE (user_id INT, username VARCHAR, email VARCHAR, role VARCHAR, institution VARCHAR)
 LANGUAGE sql STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
     SELECT u.user_id, u.username, u.email, u.role, u.institution
     FROM   app_user u
@@ -381,12 +392,28 @@ $$;
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
+-- sp_set_actor: records which app user is acting in this transaction.
+-- The access triggers (04_triggers.sql, section 7) read this value, so
+-- every row a procedure writes is checked against the same user the
+-- procedure was called for. The API also sets it at the start of each
+-- write transaction (server/src/db.js).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_set_actor(p_user_id INT)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM set_config('app.user_id', COALESCE(p_user_id::TEXT, ''), true);
+END;
+$$;
+
+-- ---------------------------------------------------------------------
 -- Helper used by all "add body" procedures: role check (Rule 2)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE sp_assert_can_edit(p_user_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
+    CALL sp_set_actor(p_user_id);
     IF NOT fn_can_edit_catalog(p_user_id) THEN
         RAISE EXCEPTION 'Only admins and researchers can modify the catalogue'
             USING ERRCODE = 'insufficient_privilege';
@@ -559,6 +586,8 @@ DECLARE
     v_owner_id INT;
     v_role     VARCHAR;
 BEGIN
+    CALL sp_set_actor(p_user_id);
+
     SELECT owner_id INTO v_owner_id FROM project WHERE project_id = p_project_id;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Project % does not exist', p_project_id;
@@ -602,6 +631,9 @@ $$;
 --   4. trg_body_soft_delete         BEFORE DELETE on celestial_body (Rule 11)
 --   5. trg_observation_validate     BEFORE INSERT/UPDATE on observation
 --   6. trg_audit_<table>            AFTER INSERT/UPDATE/DELETE on main tables
+--   7. trg_access_<table>           BEFORE INSERT/UPDATE/DELETE: who may write what
+--   8. trg_parent_active_<table>    BEFORE INSERT/UPDATE: no links to inactive bodies
+--   9. trg_keep_one_admin           BEFORE UPDATE/DELETE on app_user
 -- =====================================================================
 
 
@@ -744,7 +776,9 @@ CREATE TRIGGER trg_body_soft_delete
 -- ---------------------------------------------------------------------
 -- 5. Observation sanity checks
 --   * cannot be dated in the future
---   * cannot observe an inactive (soft-deleted) body
+--   * cannot observe an inactive (soft-deleted) body. This is checked only
+--     when the observation is created or moved to another body, so an old
+--     observation stays editable after its body is deactivated.
 --   * the facility must have been operating in that year
 -- These need now() and other tables, which CHECK constraints cannot do.
 -- ---------------------------------------------------------------------
@@ -759,7 +793,8 @@ BEGIN
         RAISE EXCEPTION 'An observation cannot be dated in the future (%)', NEW.observed_at;
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM celestial_body WHERE body_id = NEW.body_id AND is_active) THEN
+    IF (TG_OP = 'INSERT' OR NEW.body_id IS DISTINCT FROM OLD.body_id)
+       AND NOT EXISTS (SELECT 1 FROM celestial_body WHERE body_id = NEW.body_id AND is_active) THEN
         RAISE EXCEPTION 'Body % is inactive and cannot be observed', NEW.body_id;
     END IF;
 
@@ -836,6 +871,232 @@ CREATE TRIGGER trg_audit_project_body   AFTER INSERT OR UPDATE OR DELETE ON proj
     FOR EACH ROW EXECUTE FUNCTION trgfn_audit('project_id');
 CREATE TRIGGER trg_audit_app_user       AFTER INSERT OR UPDATE OR DELETE ON app_user
     FOR EACH ROW EXECUTE FUNCTION trgfn_audit('user_id');
+
+
+-- ---------------------------------------------------------------------
+-- 7. Access control inside the database  (Rules 2, 12, 13)
+-- The web app connects as ONE database role, celestial_app, for every
+-- user. The API states who is acting with
+--     SELECT set_config('app.user_id', '<id>', true)
+-- (server/src/db.js; the procedures do the same via sp_set_actor).
+-- These triggers then check every row the app writes against that user's
+-- role, so a wrong or bypassed API check cannot let a student edit the
+-- catalogue, change a role or touch someone else's project.
+--
+--   catalogue tables  -> admin or researcher           (Rule 2)
+--   facility          -> admin
+--   observation       -> admin or researcher; own rows only unless admin
+--   project           -> created for yourself (Rule 12); changed by the
+--                        owner or an admin (Rule 13)
+--   project_body      -> the project's owner or an admin (Rule 13)
+--   app_user          -> sign-up creates students only; anything else
+--                        needs an admin
+--
+-- Two cases are skipped:
+--   * sessions that are not celestial_app (the database owner loading the
+--     seed or doing maintenance);
+--   * rows changed by another trigger or by ON DELETE CASCADE
+--     (pg_trigger_depth() > 1): the statement that started the chain was
+--     already checked.
+-- The triggers are named trg_access_* so they run before the other
+-- BEFORE triggers on the same table (PostgreSQL fires them in name order).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION trgfn_check_access()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_actor INT := fn_current_app_user();
+    v_role  VARCHAR;
+    v_owner INT;
+BEGIN
+    IF session_user <> 'celestial_app' OR pg_trigger_depth() > 1 THEN
+        IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+        RETURN NEW;
+    END IF;
+
+    SELECT role INTO v_role FROM app_user WHERE user_id = v_actor;
+
+    IF TG_TABLE_NAME IN ('celestial_body', 'galaxy', 'star', 'exoplanet', 'black_hole') THEN
+        IF v_role IS NULL OR v_role NOT IN ('admin', 'researcher') THEN
+            RAISE EXCEPTION 'Only admins and researchers can modify the catalogue'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'facility' THEN
+        IF v_role IS DISTINCT FROM 'admin' THEN
+            RAISE EXCEPTION 'Only admins can change facilities'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'observation' THEN
+        IF v_role IS NULL OR v_role NOT IN ('admin', 'researcher') THEN
+            RAISE EXCEPTION 'Only admins and researchers can record observations'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+        IF TG_OP = 'INSERT' THEN
+            IF NEW.user_id IS DISTINCT FROM v_actor THEN
+                RAISE EXCEPTION 'An observation can only be recorded under your own account'
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+        ELSE
+            IF OLD.user_id <> v_actor AND v_role <> 'admin' THEN
+                RAISE EXCEPTION 'You can only change your own observations'
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+            IF TG_OP = 'UPDATE' THEN
+                IF NEW.user_id <> OLD.user_id THEN
+                    RAISE EXCEPTION 'The observer of an observation cannot be changed'
+                        USING ERRCODE = 'insufficient_privilege';
+                END IF;
+            END IF;
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'project' THEN
+        IF v_role IS NULL THEN
+            RAISE EXCEPTION 'Please log in' USING ERRCODE = 'insufficient_privilege';
+        END IF;
+        IF TG_OP = 'INSERT' THEN
+            IF NEW.owner_id <> v_actor THEN
+                RAISE EXCEPTION 'You can only create projects for yourself'
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+        ELSE
+            IF OLD.owner_id <> v_actor AND v_role <> 'admin' THEN
+                RAISE EXCEPTION 'Only the project owner or an admin can change this project'
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+            IF TG_OP = 'UPDATE' THEN
+                IF NEW.owner_id <> OLD.owner_id THEN
+                    RAISE EXCEPTION 'The owner of a project cannot be changed'
+                        USING ERRCODE = 'insufficient_privilege';
+                END IF;
+            END IF;
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'project_body' THEN
+        IF TG_OP = 'DELETE' THEN
+            SELECT owner_id INTO v_owner FROM project WHERE project_id = OLD.project_id;
+        ELSE
+            SELECT owner_id INTO v_owner FROM project WHERE project_id = NEW.project_id;
+        END IF;
+        IF v_role IS NULL OR (v_owner IS DISTINCT FROM v_actor AND v_role <> 'admin') THEN
+            RAISE EXCEPTION 'Only the project owner or an admin can change this project'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'app_user' THEN
+        IF TG_OP = 'INSERT' AND v_actor IS NULL THEN
+            IF NEW.role <> 'student' THEN
+                RAISE EXCEPTION 'Self-registration can only create student accounts'
+                    USING ERRCODE = 'insufficient_privilege';
+            END IF;
+        ELSIF v_role IS DISTINCT FROM 'admin' THEN
+            RAISE EXCEPTION 'Only admins can create, change or delete users'
+                USING ERRCODE = 'insufficient_privilege';
+        END IF;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_access_celestial_body BEFORE INSERT OR UPDATE OR DELETE ON celestial_body
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_galaxy         BEFORE INSERT OR UPDATE OR DELETE ON galaxy
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_star           BEFORE INSERT OR UPDATE OR DELETE ON star
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_exoplanet      BEFORE INSERT OR UPDATE OR DELETE ON exoplanet
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_black_hole     BEFORE INSERT OR UPDATE OR DELETE ON black_hole
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_facility       BEFORE INSERT OR UPDATE OR DELETE ON facility
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_observation    BEFORE INSERT OR UPDATE OR DELETE ON observation
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_project        BEFORE INSERT OR UPDATE OR DELETE ON project
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_project_body   BEFORE INSERT OR UPDATE OR DELETE ON project_body
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+CREATE TRIGGER trg_access_app_user       BEFORE INSERT OR UPDATE OR DELETE ON app_user
+    FOR EACH ROW EXECUTE FUNCTION trgfn_check_access();
+
+
+-- ---------------------------------------------------------------------
+-- 8. Nothing new may be attached to an inactive body  (Rule 11)
+-- A planet cannot be given an inactive host star, and a star or black
+-- hole cannot be placed in an inactive galaxy, on INSERT or when the
+-- link is changed. Existing links to a body that is later deactivated
+-- are kept, so old records stay editable.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION trgfn_parent_must_be_active()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_parent     INT;
+    v_old_parent INT;
+BEGIN
+    IF TG_TABLE_NAME = 'exoplanet' THEN
+        v_parent := NEW.host_star_id;
+        IF TG_OP = 'UPDATE' THEN v_old_parent := OLD.host_star_id; END IF;
+    ELSE
+        v_parent := NEW.galaxy_id;
+        IF TG_OP = 'UPDATE' THEN v_old_parent := OLD.galaxy_id; END IF;
+    END IF;
+
+    IF v_parent IS NULL OR v_parent IS NOT DISTINCT FROM v_old_parent THEN
+        RETURN NEW;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM celestial_body WHERE body_id = v_parent AND is_active) THEN
+        RAISE EXCEPTION '% % is inactive, so nothing new can be linked to it',
+            CASE WHEN TG_TABLE_NAME = 'exoplanet' THEN 'Host star' ELSE 'Galaxy' END, v_parent;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_parent_active_exoplanet
+    BEFORE INSERT OR UPDATE OF host_star_id ON exoplanet
+    FOR EACH ROW EXECUTE FUNCTION trgfn_parent_must_be_active();
+CREATE TRIGGER trg_parent_active_star
+    BEFORE INSERT OR UPDATE OF galaxy_id ON star
+    FOR EACH ROW EXECUTE FUNCTION trgfn_parent_must_be_active();
+CREATE TRIGGER trg_parent_active_black_hole
+    BEFORE INSERT OR UPDATE OF galaxy_id ON black_hole
+    FOR EACH ROW EXECUTE FUNCTION trgfn_parent_must_be_active();
+
+
+-- ---------------------------------------------------------------------
+-- 9. At least one admin must always exist
+-- Blocks deleting or demoting the last admin, for every session.
+-- The FOR UPDATE lock makes two admins demoting each other at the same
+-- moment wait for one another, so they cannot both succeed.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION trgfn_keep_one_admin()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF OLD.role = 'admin' AND (TG_OP = 'DELETE' OR NEW.role <> 'admin') THEN
+        PERFORM 1 FROM app_user WHERE role = 'admin' FOR UPDATE;
+        IF NOT EXISTS (SELECT 1 FROM app_user WHERE role = 'admin' AND user_id <> OLD.user_id) THEN
+            RAISE EXCEPTION 'At least one admin must remain';
+        END IF;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_keep_one_admin
+    BEFORE UPDATE OF role OR DELETE ON app_user
+    FOR EACH ROW EXECUTE FUNCTION trgfn_keep_one_admin();
 
 
 -- =====================================================================
@@ -1000,7 +1261,8 @@ FROM facility f;
 --
 -- The web app does NOT connect as the "postgres" superuser. It connects
 -- as celestial_app, which can only read and write data. It cannot DROP
--- or ALTER tables, and it can only READ the audit log.
+-- or ALTER tables, it can only READ the audit log, and it cannot read or
+-- change password hashes.
 --
 -- The role's password is set by the setup script (server/scripts/setup-db.js)
 -- from DB_PASSWORD in server/.env, so no password is written in this file.
@@ -1020,11 +1282,23 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM celestial_app;
 
 GRANT USAGE ON SCHEMA public TO celestial_app;
 
--- CRUD on the business tables
+-- CRUD on the business tables. Table privileges say WHICH tables the app
+-- may write; the trg_access_* triggers (04_triggers.sql, section 7) then
+-- check, row by row, whether the acting user's role allows the change.
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-    app_user, facility, celestial_body, galaxy, star, exoplanet, black_hole,
+    facility, celestial_body, galaxy, star, exoplanet, black_hole,
     observation, project, project_body
 TO celestial_app;
+
+-- APP_USER is narrower:
+--   * no INSERT: users are created only through fn_register_user
+--   * SELECT on every column EXCEPT password_hash: only fn_authenticate
+--     (SECURITY DEFINER) compares passwords, so the app cannot read hashes
+--   * UPDATE of the role column only: the app cannot overwrite a
+--     password hash or username
+GRANT SELECT (user_id, username, email, role, institution, created_at) ON app_user TO celestial_app;
+GRANT UPDATE (role) ON app_user TO celestial_app;
+GRANT DELETE ON app_user TO celestial_app;
 
 -- Read-only access to the audit trail (only the trigger writes to it)
 GRANT SELECT ON activity_log TO celestial_app;

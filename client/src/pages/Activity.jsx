@@ -1,7 +1,7 @@
 // Screen 13: Activity Log (admin)   CRUD: R (rows are written only by the audit trigger)
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { get } from '../api.js';
-import { Alert, CrudTag, fmtDate, Loading, PageHeader } from '../components/ui.jsx';
+import { CrudTag, fmtDate, LoadError, Loading, PageHeader, useLoad } from '../components/ui.jsx';
 
 const TABLES = ['celestial_body', 'star', 'exoplanet', 'galaxy', 'black_hole', 'observation', 'facility', 'project', 'project_body', 'app_user'];
 
@@ -15,35 +15,42 @@ function changes(row) {
 }
 
 export default function Activity() {
-  const [rows, setRows] = useState(null);
   const [table, setTable] = useState('');
   const [open, setOpen] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    get(`/activity${table ? `?table=${table}` : ''}`).then(setRows).catch((e) => setError(e.message));
-  }, [table]);
+  const { data: rows, error, reload } = useLoad(
+    (signal) => get(`/activity${table ? `?table=${table}` : ''}`, { signal }),
+    [table]
+  );
+  const toggle = (id) => setOpen(open === id ? null : id);
 
   return (
     <>
       <PageHeader title="Activity log" subtitle="Filled automatically by the audit trigger. The app can read it but cannot change it.">
         <CrudTag ops="R" />
       </PageHeader>
-      <Alert>{error}</Alert>
       <div className="filters card">
         <select value={table} onChange={(e) => setTable(e.target.value)} aria-label="Table">
           <option value="">All tables</option>
           {TABLES.map((t) => <option key={t}>{t}</option>)}
         </select>
       </div>
-      {!rows ? <Loading /> : (
+      {!rows ? (error ? <LoadError message={error} onRetry={reload} /> : <Loading />) : (
         <section className="card">
-          <table>
+          <p className="small muted">Click a row, or select it and press Enter, to see the full before/after data.</p>
+          <div className="table-scroll"><table>
             <thead><tr><th>When</th><th>Who</th><th>Operation</th><th>Table</th><th className="num">Record</th><th>Change</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <Fragment key={r.log_id}>
-                  <tr onClick={() => setOpen(open === r.log_id ? null : r.log_id)} className="clickable">
+                  <tr
+                    className="clickable"
+                    tabIndex={0}
+                    aria-expanded={open === r.log_id}
+                    onClick={() => toggle(r.log_id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(r.log_id); }
+                    }}
+                  >
                     <td>{fmtDate(r.changed_at, true)}</td>
                     <td>{r.changed_by}</td>
                     <td><span className={`op op-${r.operation}`}>{r.operation}</span></td>
@@ -63,7 +70,7 @@ export default function Activity() {
               ))}
               {rows.length === 0 && <tr><td colSpan={6} className="muted">No activity yet. Add, edit or delete something and it will appear here.</td></tr>}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
     </>

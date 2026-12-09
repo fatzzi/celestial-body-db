@@ -17,12 +17,28 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
+-- sp_set_actor: records which app user is acting in this transaction.
+-- The access triggers (04_triggers.sql, section 7) read this value, so
+-- every row a procedure writes is checked against the same user the
+-- procedure was called for. The API also sets it at the start of each
+-- write transaction (server/src/db.js).
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE sp_set_actor(p_user_id INT)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM set_config('app.user_id', COALESCE(p_user_id::TEXT, ''), true);
+END;
+$$;
+
+-- ---------------------------------------------------------------------
 -- Helper used by all "add body" procedures: role check (Rule 2)
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE sp_assert_can_edit(p_user_id INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
+    CALL sp_set_actor(p_user_id);
     IF NOT fn_can_edit_catalog(p_user_id) THEN
         RAISE EXCEPTION 'Only admins and researchers can modify the catalogue'
             USING ERRCODE = 'insufficient_privilege';
@@ -195,6 +211,8 @@ DECLARE
     v_owner_id INT;
     v_role     VARCHAR;
 BEGIN
+    CALL sp_set_actor(p_user_id);
+
     SELECT owner_id INTO v_owner_id FROM project WHERE project_id = p_project_id;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Project % does not exist', p_project_id;

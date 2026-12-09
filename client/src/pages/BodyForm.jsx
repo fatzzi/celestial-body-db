@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { get, post, put } from '../api.js';
 import { useAuth } from '../App.jsx';
 import { FIELDS } from '../bodyFields.js';
-import { Alert, CrudTag, Field, Loading, PageHeader, TYPE_LABEL } from '../components/ui.jsx';
+import { Alert, CrudTag, Field, LoadError, Loading, PageHeader, TYPE_LABEL, useBusy } from '../components/ui.jsx';
 
 export default function BodyForm() {
   const { id } = useParams();            // undefined = new body
@@ -15,41 +15,52 @@ export default function BodyForm() {
   const [opts, setOpts] = useState({ star: [], galaxy: [], facility: [] });
   const [error, setError] = useState('');
   const [ready, setReady] = useState(!editing);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, run] = useBusy();
 
   useEffect(() => {
-    Promise.all([get('/bodies/options?type=star'), get('/bodies/options?type=galaxy'), get('/facilities')])
+    const controller = new AbortController();
+    const { signal } = controller;
+    setError('');
+    Promise.all([get('/bodies/options?type=star', { signal }), get('/bodies/options?type=galaxy', { signal }), get('/facilities', { signal })])
       .then(([star, galaxy, facility]) =>
         setOpts({
           star: star.map((s) => [s.body_id, s.name]),
           galaxy: galaxy.map((g) => [g.body_id, g.name]),
           facility: facility.map((f) => [f.facility_id, f.name]),
         }))
-      .catch((e) => setError(e.message));
+      .catch((e) => { if (e.name !== 'AbortError') setError(e.message); });
     if (editing) {
-      get(`/bodies/${id}`).then((b) => { setForm(b); setReady(true); }).catch((e) => setError(e.message));
+      setReady(false);
+      get(`/bodies/${id}`, { signal })
+        .then((b) => { setForm(b); setReady(true); })
+        .catch((e) => { if (e.name !== 'AbortError') setError(e.message); });
     }
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => controller.abort();   // leaving the page or opening another body
+  }, [id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!canEdit) return <Alert>Only admins and researchers can add or edit bodies.</Alert>;
-  if (!ready) return error ? <Alert>{error}</Alert> : <Loading />;
+  if (!ready) return error ? <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} /> : <Loading />;
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  async function submit(e) {
+  const submit = (e) => {
     e.preventDefault();
-    setError('');
-    try {
-      if (editing) {
-        await put(`/bodies/${id}`, form);
-        navigate(`/bodies/${id}`);
-      } else {
-        const r = await post('/bodies', form);
-        navigate(`/bodies/${r.body_id}`);
+    return run(async () => {
+      setError('');
+      try {
+        if (editing) {
+          await put(`/bodies/${id}`, form);
+          navigate(`/bodies/${id}`);
+        } else {
+          const r = await post('/bodies', form);
+          navigate(`/bodies/${r.body_id}`);
+        }
+      } catch (err) {
+        setError(err.message);   // e.g. a CHECK constraint or trigger message from PostgreSQL
       }
-    } catch (err) {
-      setError(err.message);   // e.g. a CHECK constraint or trigger message from PostgreSQL
-    }
-  }
+    });
+  };
 
   return (
     <>
@@ -78,6 +89,11 @@ export default function BodyForm() {
                 <select value={form[f.key] ?? ''} onChange={set(f.key)} required={f.required}>
                   <option value="">{f.required ? 'Choose…' : 'None / unknown'}</option>
                   {opts[f.options].map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                  {/* the current link may point to a body that has since been deactivated:
+                      keep it selectable so the rest of the record can still be edited */}
+                  {form[f.key] != null && form[f.key] !== '' && form[f.display]
+                    && !opts[f.options].some(([v]) => String(v) === String(form[f.key]))
+                    && <option value={form[f.key]}>{form[f.display]} (inactive)</option>}
                 </select>
               ) : f.choices ? (
                 <select value={form[f.key] ?? ''} onChange={set(f.key)} required={f.required}>
@@ -99,7 +115,7 @@ export default function BodyForm() {
         </div>
         <p className="small muted">Ranges are checked by the database (CHECK constraints), so even a wrong value sent directly to the API is rejected.</p>
         <div className="form-actions">
-          <button className="btn primary">{editing ? 'Save changes' : 'Create body'}</button>
+          <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Create body'}</button>
           <Link className="btn ghost" to={editing ? `/bodies/${id}` : '/bodies'}>Cancel</Link>
         </div>
       </form>

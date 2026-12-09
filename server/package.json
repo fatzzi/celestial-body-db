@@ -10,6 +10,7 @@
     "db:start": "wsl -d Ubuntu -u root -- bash -c \"service postgresql start && echo PostgreSQL is running. Keep this window open. && sleep infinity\"",
     "db:setup": "node scripts/setup-db.js",
     "db:test": "node scripts/test-db.js",
+    "test:api": "node scripts/test-api.js",
     "seed:build": "python ../database/data/build_seed.py"
   },
   "dependencies": {

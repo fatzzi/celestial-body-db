@@ -1,4 +1,5 @@
 // Small shared UI pieces
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 export const TYPE_LABEL = {
@@ -28,6 +29,65 @@ export function Alert({ kind = 'error', children, onClose }) {
 
 export function Loading() {
   return <p className="muted">Loading…</p>;
+}
+
+// Shown when a page's data could not be loaded, with a way to try again.
+export function LoadError({ message, onRetry }) {
+  return (
+    <div className="alert error" role="alert">
+      <span>Could not load this page: {message}</span>
+      {onRetry && <button className="btn small" onClick={onRetry}>Try again</button>}
+    </div>
+  );
+}
+
+// useLoad(signal => get(...), [deps])  ->  { data, error, reload, setData }
+// * When the deps change (e.g. another body id), the previous request is
+//   cancelled, so a slow old answer can never replace the new one.
+// * reload() fetches again with the same deps (after a save, or "Try again").
+export function useLoad(load, deps) {
+  const [state, setState] = useState({ data: null, error: '' });
+  const [attempt, setAttempt] = useState(0);
+  const lastKey = useRef(null);
+  const key = JSON.stringify(deps);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (lastKey.current !== key) {
+      lastKey.current = key;
+      setState({ data: null, error: '' });     // different page/filter: don't show old data
+    }
+    load(controller.signal)
+      .then((data) => setState({ data, error: '' }))
+      .catch((e) => {
+        if (e.name !== 'AbortError') setState((s) => ({ data: s.data, error: e.message }));
+      });
+    return () => controller.abort();
+  }, [key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const setData = useCallback((data) => setState({ data, error: '' }), []);
+  return { data: state.data, error: state.error, reload, setData };
+}
+
+// const [busy, run] = useBusy();   onSubmit={() => run(async () => ...)}
+// While a save is running, further clicks are ignored and buttons can be
+// disabled with {busy}, so a double click cannot save twice.
+export function useBusy() {
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const run = useCallback(async (fn) => {
+    if (running.current) return undefined;
+    running.current = true;
+    setBusy(true);
+    try {
+      return await fn();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, []);
+  return [busy, run];
 }
 
 export function fmt(v, digits = 3) {

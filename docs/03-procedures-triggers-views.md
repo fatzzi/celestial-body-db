@@ -65,6 +65,7 @@ The seed file (`07_seed.sql`) loads data **through these same procedures**, so t
 ### 5. `trg_observation_validate`
 * **When:** BEFORE INSERT OR UPDATE on observation
 * **What:** rejects observations dated in the future, of inactive bodies, or at a facility before its `operational_since` year (for example, JWST in 2010).
+* **Inactive bodies are checked only on INSERT, or when an UPDATE moves the observation to a different body.** An old observation of a body that is deactivated later can still be corrected (for example, its notes).
 * **Why a trigger, not a CHECK:** CHECK constraints cannot call `now()` reliably or read other tables.
 
 ### 6. `trg_audit_*` (10 triggers, one function `trgfn_audit`)
@@ -72,6 +73,25 @@ The seed file (`07_seed.sql`) loads data **through these same procedures**, so t
 * **What:** writes one row to `activity_log`: table, operation, record id, **who** (`fn_current_app_user()`), when, and the row before and after as JSONB. Password hashes are removed first. UPDATEs that changed nothing are skipped.
 * **`SECURITY DEFINER`:** the function runs with its *owner's* privileges. The app role may only `SELECT` from activity_log, so the app cannot forge or erase entries, but the trigger can still write them.
 * **`TG_ARGV[0]`:** each trigger passes its table's PK column name, so one function works for every table.
+
+### 7. `trg_access_*` (10 triggers, one function `trgfn_check_access`)
+* **When:** BEFORE INSERT OR UPDATE OR DELETE on the same 10 tables as the audit triggers.
+* **Why:** the app uses one database login (`celestial_app`) for every user, so table privileges alone cannot tell a student from an admin. The API states who is acting with `set_config('app.user_id', ...)` in every write transaction (procedures do the same through `sp_set_actor`). These triggers then check **each row** against that user's role:
+  * catalogue tables need an admin or researcher (Rule 2); `facility` needs an admin;
+  * `observation`: admin or researcher, recorded under your own id, changed only by its observer or an admin;
+  * `project` / `project_body`: you create projects for yourself (Rule 12), and only the owner or an admin changes them (Rule 13);
+  * `app_user`: sign-up (no acting user) may only create a **student**; everything else needs an admin.
+* **Skipped when:** the session is not `celestial_app` (the database owner loading the seed), or `pg_trigger_depth() > 1`. That is a row changed by another trigger or by `ON DELETE CASCADE`, and the statement that started it was already checked.
+* **Name order matters:** PostgreSQL fires BEFORE triggers on a table in alphabetical order, so `trg_access_*` runs before `trg_body_soft_delete` and the `*_matches_body` triggers. A student's DELETE is refused before the soft-delete trigger could deactivate anything.
+* **What it does not do:** the database trusts the API to report *who* is acting, just as the procedures trust their `p_user_id` argument. What it no longer trusts is the API's checks of *what that user may do*.
+
+### 8. `trg_parent_active_*` (3 triggers, one function `trgfn_parent_must_be_active`)
+* **When:** BEFORE INSERT, or UPDATE of the link column, on `exoplanet` (`host_star_id`), `star` and `black_hole` (`galaxy_id`).
+* **What:** nothing new can be linked to an inactive body. A new or moved planet needs an active host star, and a new or moved star or black hole needs an active galaxy. Existing links are left alone, so editing other fields of an old record still works.
+
+### 9. `trg_keep_one_admin`
+* **When:** BEFORE UPDATE OF role OR DELETE on `app_user`, for every session.
+* **What:** refuses to delete or demote the last admin. It first locks the admin rows (`FOR UPDATE`), so two admins demoting each other at the same moment cannot both succeed.
 
 ## Views (`05_views.sql`)
 
@@ -89,6 +109,7 @@ The seed file (`07_seed.sql`) loads data **through these same procedures**, so t
 ## Roles and privileges (`06_roles.sql`)
 
 * The app connects as **`celestial_app`**, never as the `postgres` superuser (principle of **least privilege**).
-* It gets `SELECT, INSERT, UPDATE, DELETE` on business tables, `SELECT` on views, `USAGE` on sequences (for IDENTITY columns), and `EXECUTE` on functions and procedures.
+* It gets `SELECT, INSERT, UPDATE, DELETE` on the catalogue, observation, facility and project tables, `SELECT` on views, `USAGE` on sequences (for IDENTITY columns), and `EXECUTE` on functions and procedures. Which **rows** a given user may change is then decided by the `trg_access_*` triggers.
+* On `app_user` the privileges are **column-level**. The app may `SELECT` every column except `password_hash`, `UPDATE` only `role`, and `DELETE`. It has no `INSERT`: users are created only through `fn_register_user`, and passwords are checked only by `fn_authenticate`. Both functions are `SECURITY DEFINER`.
 * On `activity_log` it gets **SELECT only**.
-* It cannot `DROP`, `ALTER` or `TRUNCATE` anything. `db:test` proves both points (`permission denied for table activity_log`, `must be owner of table observation`).
+* It cannot `DROP`, `ALTER` or `TRUNCATE` anything. `db:test` proves these points (`permission denied for table activity_log`, `permission denied for table app_user`, `must be owner of table observation`).

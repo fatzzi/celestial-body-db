@@ -193,7 +193,7 @@ router.put('/:id', canEditCatalog, async (req, res) => {
 
   await transaction(req.user.user_id, async (tx) => {
     const found = await tx(`SELECT body_type FROM celestial_body WHERE body_id = $1 FOR UPDATE`, [id]);
-    if (found.rows.length === 0) throw Object.assign(new Error('Body not found'), { code: 'P0001' });
+    if (found.rows.length === 0) throw Object.assign(new Error('Body not found'), { status: 404 });
 
     await tx(`UPDATE celestial_body SET name = $1 WHERE body_id = $2`, [str(b.name), id]);
 

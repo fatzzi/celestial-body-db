@@ -55,9 +55,11 @@ Used for every write. The clearest example is **Edit Body** (`PUT /api/bodies/:i
 1. The Login screen sends username and password to `POST /api/auth/login`.
 2. The API runs `SELECT ... FROM fn_authenticate($1, $2)`. The password check happens **inside PostgreSQL** with bcrypt.
 3. On success the API returns a **JWT**: a token containing `{user_id, username, role}`, signed with `JWT_SECRET`. The browser keeps it in localStorage and sends it as `Authorization: Bearer <token>` on every request.
-4. `requireLogin` middleware verifies the signature; a user cannot edit their role inside the token without breaking it.
-5. `requireRole('admin', 'researcher')` blocks students from catalogue changes (Rule 2). **The database checks again** inside the procedures.
-6. "Only my own" rules are written into the SQL itself, e.g. `DELETE FROM observation WHERE observation_id = $1 AND (user_id = $2 OR $3)` where `$3` is "is admin". If 0 rows change, the API answers 403.
+4. `requireLogin` middleware verifies the signature, then **reads the user's current role from `app_user`**. The role inside the token is not trusted, so a role change or deleted account takes effect on the next request.
+5. `requireRole('admin', 'researcher')` blocks students from catalogue changes (Rule 2). **The database checks again**, in the procedures and in the `trg_access_*` triggers.
+6. After 5 wrong passwords for one username from one address, login is refused (HTTP 429) for 15 minutes.
+7. Passwords are **never** sent back in the SQL panel: `query(sql, params, { secret: [i] })` replaces those parameters with `********` before the log is returned.
+8. "Only my own" rules are written into the SQL itself, e.g. `DELETE FROM observation WHERE observation_id = $1 AND (user_id = $2 OR $3)` where `$3` is "is admin". If 0 rows change, the API answers 403.
 
 ## Errors: letting the database explain itself
 
@@ -71,6 +73,9 @@ When PostgreSQL rejects something, the API (`server/src/index.js`, error handler
 | 23502 | not_null_violation | "A required field is missing" |
 | 42501 | insufficient_privilege | message from our procedure |
 | P0001 | `RAISE EXCEPTION` in our trigger or procedure | the trigger's own message, e.g. "An observation cannot be dated in the future" |
+| 22001 | string_data_right_truncation | "A text value is too long" |
+| 22007 / 22008 | invalid or out-of-range date | "A date or time has the wrong format" |
+| — | body is not valid JSON | "The request body is not valid JSON" (400) |
 
 The form inputs deliberately have **no** min/max limits in the browser, so during the demo you can type a wrong value and watch the **database** reject it.
 

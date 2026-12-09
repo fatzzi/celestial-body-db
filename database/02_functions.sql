@@ -46,6 +46,10 @@ $$;
 -- fn_register_user(...) -> new user_id
 -- Hashes the password with bcrypt (gen_salt('bf')) before storing it.
 -- The plain-text password never touches a table.
+-- SECURITY DEFINER: runs with the owner's rights, because the app role
+-- has no INSERT privilege on app_user (06_roles.sql). This function is
+-- the ONLY way the app can create a user. Who may create which role is
+-- checked by the trigger trg_access_app_user (04_triggers.sql).
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_register_user(
     p_username     VARCHAR,
@@ -56,6 +60,8 @@ CREATE OR REPLACE FUNCTION fn_register_user(
 )
 RETURNS INT
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_user_id INT;
@@ -76,10 +82,15 @@ $$;
 -- fn_authenticate(username, password) -> the matching user (0 or 1 row)
 -- crypt(entered, stored_hash) re-hashes the entered password with the
 -- salt stored inside the hash; if it equals the stored hash, it matches.
+-- SECURITY DEFINER: the app role cannot read the password_hash column
+-- (06_roles.sql), so only this function can compare passwords. It returns
+-- the user's details, never the hash.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION fn_authenticate(p_username VARCHAR, p_password TEXT)
 RETURNS TABLE (user_id INT, username VARCHAR, email VARCHAR, role VARCHAR, institution VARCHAR)
 LANGUAGE sql STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
     SELECT u.user_id, u.username, u.email, u.role, u.institution
     FROM   app_user u

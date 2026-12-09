@@ -61,7 +61,13 @@ npm --prefix server run db:setup
 npm --prefix server run db:test
 ```
 
-`db:test` checks 21 business rules against the database and should print `21 passed, 0 failed`.
+`db:test` checks the business rules against the database and should print `31 passed, 0 failed`.
+
+```bash
+npm --prefix server run test:api
+```
+
+`test:api` starts the API on a spare port and checks login, permissions and error handling over HTTP. It should print `13 passed, 0 failed`. It deletes the test users it creates; run `db:setup` afterwards for a clean activity log.
 
 Start the API (port 4000) and the web app (port 5173) in **two terminals**:
 

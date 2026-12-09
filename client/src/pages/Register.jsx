@@ -3,23 +3,26 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { post } from '../api.js';
 import { useAuth } from '../App.jsx';
-import { Alert, Field } from '../components/ui.jsx';
+import { Alert, Field, useBusy } from '../components/ui.jsx';
 
 export default function Register() {
   const { login } = useAuth();
   const [form, setForm] = useState({ username: '', email: '', password: '', institution: '' });
   const [error, setError] = useState('');
+  const [busy, run] = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  async function submit(e) {
+  const submit = (e) => {
     e.preventDefault();
-    setError('');
-    try {
-      login(await post('/auth/register', form));
-    } catch (err) {
-      setError(err.message);
-    }
-  }
+    return run(async () => {
+      setError('');
+      try {
+        login(await post('/auth/register', form));
+      } catch (err) {
+        setError(err.message);
+      }
+    });
+  };
 
   return (
     <div className="auth-wrap">
@@ -39,7 +42,7 @@ export default function Register() {
         <Field label="Institution (optional)">
           <input value={form.institution} onChange={set('institution')} />
         </Field>
-        <button className="btn primary wide">Register</button>
+        <button className="btn primary wide" disabled={busy}>{busy ? 'Creating account…' : 'Register'}</button>
         <p className="small">Already registered? <Link to="/login">Log in</Link></p>
       </form>
     </div>

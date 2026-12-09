@@ -1,6 +1,6 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
-import { clearSession, getSession, saveSession } from './api.js';
+import { clearSession, get, getSession, saveSession } from './api.js';
 import SqlPanel from './components/SqlPanel.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
@@ -57,6 +57,22 @@ function NavBar() {
 export default function App() {
   const [session, setSession] = useState(getSession());
   const navigate = useNavigate();
+
+  // The server checks the role on every request. Refresh the saved copy
+  // once per visit too, so the menu matches it if an admin changed the role.
+  const token = session?.token;
+  useEffect(() => {
+    if (!token) return undefined;
+    const controller = new AbortController();
+    get('/auth/me', { signal: controller.signal })
+      .then((user) => {
+        const fresh = { token, user };
+        saveSession(fresh);
+        setSession(fresh);
+      })
+      .catch(() => {});   // a 401 already logs the user out (api.js)
+    return () => controller.abort();
+  }, [token]);
 
   const auth = {
     user: session?.user,

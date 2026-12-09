@@ -1,20 +1,16 @@
 // Screen 11: Reports   CRUD: R (analytical queries, each showing a different SQL concept)
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { get } from '../api.js';
-import { Alert, CrudTag, fmt, Loading, PageHeader } from '../components/ui.jsx';
+import { CrudTag, fmt, LoadError, Loading, PageHeader, useLoad } from '../components/ui.jsx';
 
 const label = (k) => k.replace(/_/g, ' ');
 
 export default function Reports() {
-  const [reports, setReports] = useState(null);
+  const { data: reports, error, reload } = useLoad((signal) => get('/reports', { signal }), []);
   const [active, setActive] = useState(0);
   const [showSql, setShowSql] = useState(true);
-  const [error, setError] = useState('');
 
-  useEffect(() => { get('/reports').then(setReports).catch((e) => setError(e.message)); }, []);
-
-  if (error) return <Alert>{error}</Alert>;
-  if (!reports) return <Loading />;
+  if (!reports) return error ? <LoadError message={error} onRetry={reload} /> : <Loading />;
   const r = reports[active];
   const cols = r.rows.length ? Object.keys(r.rows[0]) : [];
 

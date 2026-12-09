@@ -35,7 +35,7 @@ These came from Milestone 1 (rule 9 is now enforced differently; see [02-databas
 | # | Rule | Enforced by |
 |---|---|---|
 | 1 | Every user has exactly one role: admin, researcher, or student | `CHECK chk_user_role`, `NOT NULL` |
-| 2 | Only admins and researchers add or edit bodies and observations; students read and manage their own projects | procedure `sp_assert_can_edit` (database) + `canEditCatalog` middleware (API) |
+| 2 | Only admins and researchers add or edit bodies and observations; students read and manage their own projects | procedure `sp_assert_can_edit` + triggers `trg_access_*` (database) + `canEditCatalog` middleware (API) |
 | 3 | Every body is exactly one of star, exoplanet, black hole or galaxy, and its subtype record must exist | `CHECK chk_body_type`, triggers `trg_*_matches_body` (disjoint), deferred trigger `trg_body_has_subtype` (total), `trg_body_type_locked` |
 | 4 | Body names are unique | `UNIQUE uq_body_name` |
 | 5 | Every exoplanet has exactly one host star; a star can host many | `exoplanet.host_star_id NOT NULL REFERENCES star` |
@@ -44,9 +44,9 @@ These came from Milestone 1 (rule 9 is now enforced differently; see [02-databas
 | 8 | Mass, radius, distance and orbital period are positive; eccentricity is between 0 and 1 | 26 `CHECK` constraints |
 | 9 | A black hole's class (stellar, intermediate, supermassive) matches its mass | class is **computed** from mass by `fn_bh_class()`, never stored, so it cannot mismatch |
 | 10 | Each observation has exactly one user, facility and body; it cannot be dated in the future or before the facility existed | three `NOT NULL` FKs + trigger `trg_observation_validate` |
-| 11 | A galaxy, a star with exoplanets, or a body with observations is never hard-deleted; it is marked inactive | trigger `trg_body_soft_delete` |
-| 12 | A project has exactly one owner and can contain many bodies; a body can be in many projects | `project.owner_id NOT NULL`, junction table `project_body` with composite PK |
-| 13 | Only a project's owner or an admin can change it | procedure `sp_add_body_to_project` + `WHERE owner_id = $user OR $isAdmin` in the API |
+| 11 | A galaxy, a star with exoplanets, or a body with observations is never hard-deleted; it is marked inactive | trigger `trg_body_soft_delete`; triggers `trg_parent_active_*` stop new links to inactive bodies |
+| 12 | A project has exactly one owner and can contain many bodies; a body can be in many projects | `project.owner_id NOT NULL`, junction table `project_body` with composite PK, trigger `trg_access_project` (owner = acting user) |
+| 13 | Only a project's owner or an admin can change it | procedure `sp_add_body_to_project` + triggers `trg_access_project*` + `WHERE owner_id = $user OR $isAdmin` in the API |
 
 ## How the pieces fit
 

@@ -1,21 +1,14 @@
 // Screen 3: Dashboard   CRUD: R
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get } from '../api.js';
 import { useAuth } from '../App.jsx';
-import { Alert, BodyLink, CrudTag, fmtDate, Loading, PageHeader, TYPE_LABEL, TypeBadge } from '../components/ui.jsx';
+import { BodyLink, CrudTag, fmtDate, LoadError, Loading, PageHeader, TYPE_LABEL, TypeBadge, useLoad } from '../components/ui.jsx';
 
 export default function Dashboard() {
   const { user, canEdit } = useAuth();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+  const { data, error, reload } = useLoad((signal) => get('/dashboard', { signal }), []);
 
-  useEffect(() => {
-    get('/dashboard').then(setData).catch((e) => setError(e.message));
-  }, []);
-
-  if (error) return <Alert>{error}</Alert>;
-  if (!data) return <Loading />;
+  if (!data) return error ? <LoadError message={error} onRetry={reload} /> : <Loading />;
 
   return (
     <>

@@ -1,28 +1,29 @@
 // Screen 8: Projects   CRUD: C, R
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post } from '../api.js';
 import { useAuth } from '../App.jsx';
-import { Alert, CrudTag, Field, fmtDate, Loading, PageHeader } from '../components/ui.jsx';
+import { Alert, CrudTag, Field, fmtDate, LoadError, Loading, PageHeader, useBusy, useLoad } from '../components/ui.jsx';
 
 export const STATUSES = ['planning', 'active', 'completed', 'archived'];
 
 export default function Projects() {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
+  const { data: rows, error: loadError, reload } = useLoad((signal) => get('/projects', { signal }), []);
   const [form, setForm] = useState(null);
   const [error, setError] = useState('');
+  const [busy, run] = useBusy();
 
-  useEffect(() => { get('/projects').then(setRows).catch((e) => setError(e.message)); }, []);
-
-  async function create(e) {
+  const create = (e) => {
     e.preventDefault();
-    try {
-      const r = await post('/projects', form);
-      navigate(`/projects/${r.project_id}`);
-    } catch (err) { setError(err.message); }
-  }
+    return run(async () => {
+      try {
+        const r = await post('/projects', form);
+        navigate(`/projects/${r.project_id}`);
+      } catch (err) { setError(err.message); }
+    });
+  };
 
   return (
     <>
@@ -49,13 +50,13 @@ export default function Projects() {
             <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </Field>
           <div className="form-actions">
-            <button className="btn primary">Create</button>
+            <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create'}</button>
             <button type="button" className="btn ghost" onClick={() => setForm(null)}>Cancel</button>
           </div>
         </form>
       )}
 
-      {!rows ? <Loading /> : (
+      {!rows ? (loadError ? <LoadError message={loadError} onRetry={reload} /> : <Loading />) : (
         <div className="project-grid">
           {rows.map((p) => (
             <Link key={p.project_id} to={`/projects/${p.project_id}`} className="card project-card">

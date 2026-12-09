@@ -95,9 +95,10 @@ Use this in the viva when asked "where did you use X?". Each row gives the file 
 | SQL injection prevention (parameterised queries) | every query in `server/src/routes/*` uses `$1…` |
 | Password hashing (bcrypt with salt) | `fn_register_user`, `fn_authenticate` |
 | Least privilege, GRANT / REVOKE | `06_roles.sql`; `db:test` "permission denied" lines |
-| SECURITY DEFINER | `trgfn_audit` |
+| SECURITY DEFINER | `trgfn_audit`, `fn_authenticate`, `fn_register_user` |
+| Column-level privileges | `06_roles.sql`: `app_user` without `password_hash` |
 | Role-based access control (app level) | `server/src/auth.js` `requireRole` |
-| Defence in depth | role checked by API **and** by procedures |
+| Defence in depth | role checked by API **and** by procedures and `trg_access_*` triggers |
 | Audit trail | `activity_log` + Activity Log screen |
 
 ## Application connectivity

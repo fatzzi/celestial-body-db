@@ -39,16 +39,39 @@ function emitSql(entry) {
 }
 
 // ---- request -------------------------------------------------------
-export async function api(method, path, body) {
+// opts.signal lets a page cancel a request it no longer needs (see
+// useLoad in components/ui.jsx). Every request also gives up after 20 s,
+// so a page shows an error instead of "Loading…" forever.
+const TIMEOUT_MS = 20000;
+
+function withTimeout(signal) {
+  if (typeof AbortSignal.timeout !== 'function') return signal;
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  if (!signal) return timeout;
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal;
+}
+
+export async function api(method, path, body, opts = {}) {
   const session = getSession();
-  const res = await fetch(`/api${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      signal: withTimeout(opts.signal),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;   // cancelled on purpose: callers ignore it
+    throw new Error(
+      err.name === 'TimeoutError'
+        ? 'The server took too long to answer.'
+        : 'Cannot reach the server. Is the API running?'
+    );
+  }
 
   let payload = {};
   try {
@@ -73,7 +96,7 @@ export async function api(method, path, body) {
   return payload.data;
 }
 
-export const get = (p) => api('GET', p);
+export const get = (p, opts) => api('GET', p, undefined, opts);
 export const post = (p, b) => api('POST', p, b ?? {});
 export const put = (p, b) => api('PUT', p, b ?? {});
 export const patch = (p, b) => api('PATCH', p, b ?? {});

@@ -24,6 +24,9 @@ let passed = 0;
 let failed = 0;
 
 const one = async (sql, params) => (await client.query(sql, params)).rows[0];
+// Says which app user is acting in the current transaction, exactly as the
+// API does (server/src/db.js). The trg_access_* triggers check this user.
+const asUser = (userId) => client.query(`SELECT set_config('app.user_id', $1, true)`, [String(userId)]);
 const id = async (table, col, where, val) =>
   (await one(`SELECT ${col} AS id FROM ${table} WHERE ${where} = $1`, [val])).id;
 
@@ -60,17 +63,35 @@ async function main() {
   console.log('Celestial Body Database: rule checks\n');
 
   await test('Rule 1: role must be admin, researcher or student', 'CHECK constraint chk_user_role',
-    () => client.query(`SELECT fn_register_user('zed', 'zed@x.test', 'secret1', 'superuser')`), 'chk_user_role');
+    async () => { await asUser(admin); await client.query(`SELECT fn_register_user('zed', 'zed@x.test', 'secret1', 'superuser')`); },
+    'chk_user_role');
 
   await test('Passwords are stored hashed and login works', 'fn_register_user + pgcrypto crypt()',
     async () => {
       await client.query(`SELECT fn_register_user('zed', 'zed@x.test', 'secret1', 'student')`);
-      const u = await one(`SELECT password_hash FROM app_user WHERE username = 'zed'`);
       const ok = await one(`SELECT COUNT(*)::int AS n FROM fn_authenticate('zed', 'secret1')`);
       const bad = await one(`SELECT COUNT(*)::int AS n FROM fn_authenticate('zed', 'wrong')`);
       if (ok.n !== 1 || bad.n !== 0) throw new Error('authentication did not behave correctly');
-      return `stored as ${u.password_hash.slice(0, 12)}..., right password 1 row, wrong password 0 rows`;
+      return 'right password 1 row, wrong password 0 rows';
     });
+
+  await test('Least privilege: the app role cannot read password hashes', 'column-level GRANT SELECT on app_user (06_roles.sql)',
+    () => client.query(`SELECT password_hash FROM app_user`), 'permission denied');
+
+  await test('Least privilege: the app role cannot overwrite a password hash', 'GRANT UPDATE (role) only',
+    async () => { await asUser(admin); await client.query(`UPDATE app_user SET password_hash = 'x' WHERE user_id = $1`, [student]); },
+    'permission denied');
+
+  await test('Self sign-up cannot create an admin', 'trigger trg_access_app_user',
+    () => client.query(`SELECT fn_register_user('sneaky', 'sneaky@x.test', 'secret1', 'admin')`), 'only create student');
+
+  await test('A student cannot change roles directly in the database', 'trigger trg_access_app_user',
+    async () => { await asUser(student); await client.query(`UPDATE app_user SET role = 'admin' WHERE user_id = $1`, [student]); },
+    'Only admins');
+
+  await test('The last admin cannot be demoted', 'trigger trg_keep_one_admin',
+    async () => { await asUser(admin); await client.query(`UPDATE app_user SET role = 'student' WHERE user_id = $1`, [admin]); },
+    'At least one admin');
 
   await test('Rule 2: a student cannot add a star', 'procedure sp_add_star -> sp_assert_can_edit',
     () => client.query(`CALL sp_add_star($1, 'Test Star', $2, 'G2V', 5800, 1, 1, 10, NULL)`, [student, milkyWay]),
@@ -83,23 +104,30 @@ async function main() {
       return `new body_id ${r.p_body_id} is a ${s.body_type} with spectral type ${s.spectral_type}`;
     });
 
+  await test('Rule 2: a student cannot edit the catalogue directly in the database', 'trigger trg_access_star',
+    async () => { await asUser(student); await client.query(`UPDATE star SET spectral_type = 'X' WHERE body_id = $1`, [proxima]); },
+    'Only admins and researchers');
+
   await test('Rule 3 (disjoint): a galaxy body cannot get a STAR row', 'BEFORE INSERT trigger trg_star_matches_body',
-    () => client.query(`INSERT INTO star (body_id, spectral_type) VALUES ($1, 'G2V')`, [milkyWay]), 'cannot have a star record');
+    async () => asUser(admin).then(() => client.query(`INSERT INTO star (body_id, spectral_type) VALUES ($1, 'G2V')`, [milkyWay])), 'cannot have a star record');
 
   await test('Rule 3 (total): a body without its subtype row is rejected at COMMIT', 'DEFERRED constraint trigger trg_body_has_subtype',
     async () => {
+      await asUser(admin);
       await client.query(`INSERT INTO celestial_body (name, body_type) VALUES ('Lonely Body', 'star')`);
       await client.query('COMMIT');   // the deferred check runs here
     }, 'has no star record');
 
   await test('Rule 3: the type of a body cannot be changed', 'BEFORE UPDATE trigger trg_body_type_locked',
-    () => client.query(`UPDATE celestial_body SET body_type = 'galaxy' WHERE body_id = $1`, [proxima]), 'cannot be changed');
+    async () => { await asUser(admin); await client.query(`UPDATE celestial_body SET body_type = 'galaxy' WHERE body_id = $1`, [proxima]); },
+    'cannot be changed');
 
   await test('Rule 4: body names are unique', 'UNIQUE constraint uq_body_name',
     () => client.query(`CALL sp_add_star($1, 'Proxima Cen', $2, 'M5V', 3000, 0.1, 0.1, 1.3, NULL)`, [admin, milkyWay]), 'uq_body_name');
 
   await test('Rule 5: an exoplanet must have a host star', 'NOT NULL foreign key host_star_id',
     async () => {
+      await asUser(admin);
       await client.query(`INSERT INTO celestial_body (name, body_type) VALUES ('Rogue', 'exoplanet')`);
       await client.query(`INSERT INTO exoplanet (body_id) SELECT body_id FROM celestial_body WHERE name = 'Rogue'`);
     }, 'null value in column "host_star_id"');
@@ -127,6 +155,7 @@ async function main() {
 
   await test('Rule 11: deleting a galaxy only deactivates it', 'BEFORE DELETE trigger trg_body_soft_delete',
     async () => {
+      await asUser(admin);
       const del = await client.query('DELETE FROM celestial_body WHERE body_id = $1', [milkyWay]);
       const b = await one('SELECT is_active FROM celestial_body WHERE body_id = $1', [milkyWay]);
       if (del.rowCount !== 0 || b.is_active !== false) throw new Error('galaxy was not soft-deleted');
@@ -141,6 +170,35 @@ async function main() {
       if (del.rowCount !== 1 || left.n !== 0) throw new Error('planet was not removed');
       return 'DELETE affected 1 row and the exoplanet row was removed by CASCADE';
     });
+
+  await test('Rule 10: an old observation stays editable after its body is deactivated', 'trg_observation_validate checks "active" only on insert or body change',
+    async () => {
+      await asUser(admin);
+      const o = await one(`SELECT observation_id, user_id, body_id FROM observation ORDER BY observation_id LIMIT 1`);
+      await client.query('UPDATE celestial_body SET is_active = FALSE WHERE body_id = $1', [o.body_id]);
+      await asUser(o.user_id);
+      await client.query(`UPDATE observation SET notes = 'corrected note' WHERE observation_id = $1`, [o.observation_id]);
+      return `observation ${o.observation_id} updated although body ${o.body_id} is inactive`;
+    });
+
+  await test('Rule 11: a new star cannot be placed in an inactive galaxy', 'trigger trg_parent_active_star',
+    async () => {
+      await asUser(admin);
+      await client.query('UPDATE celestial_body SET is_active = FALSE WHERE body_id = $1', [milkyWay]);
+      await client.query(`CALL sp_add_star($1, 'Late Star', $2, 'G2V', 5800, 1, 1, 10, NULL)`, [admin, milkyWay]);
+    }, 'is inactive');
+
+  await test('Rule 11: a planet cannot be moved to an inactive host star', 'trigger trg_parent_active_exoplanet',
+    async () => {
+      await asUser(admin);
+      const other = await one(`SELECT body_id FROM exoplanet WHERE host_star_id <> $1 LIMIT 1`, [proxima]);
+      await client.query('UPDATE celestial_body SET is_active = FALSE WHERE body_id = $1', [proxima]);
+      await client.query('UPDATE exoplanet SET host_star_id = $1 WHERE body_id = $2', [proxima, other.body_id]);
+    }, 'is inactive');
+
+  await test('Rule 13: a student cannot change another user\'s project directly in the database', 'trigger trg_access_project',
+    async () => { await asUser(student); await client.query(`UPDATE project SET title = 'mine now' WHERE project_id = $1`, [hinaProject]); },
+    'Only the project owner');
 
   await test('Rule 13: only the owner (or admin) can change a project', 'procedure sp_add_body_to_project',
     () => client.query('CALL sp_add_body_to_project($1, $2, $3)', [student, hinaProject, proxima]), 'Only the project owner');

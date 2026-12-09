@@ -21,12 +21,14 @@ router.post('/', async (req, res) => {
   const b = req.body;
   const row = await transaction(req.user.user_id, async (tx) =>
     (await tx(`SELECT fn_register_user($1, $2, $3, $4, $5) AS user_id`,
-      [b.username, b.email, b.password, b.role, b.institution || null])).rows[0]
+      [b.username, b.email, b.password, b.role, b.institution || null],
+      { secret: [2] })).rows[0]
   );
   res.ok(row, 201);
 });
 
-// UPDATE role (the CHECK constraint rejects anything but the three roles)
+// UPDATE role (the CHECK constraint rejects anything but the three roles;
+// the trigger trg_keep_one_admin stops the last admin being demoted)
 router.patch('/:id/role', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (id === req.user.user_id) return res.status(400).json({ error: 'You cannot change your own role' });
@@ -37,6 +39,7 @@ router.patch('/:id/role', async (req, res) => {
 });
 
 // DELETE: their projects are removed (CASCADE); blocked if they have observations (RESTRICT)
+// or if they are the last admin (trg_keep_one_admin)
 router.delete('/:id', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (id === req.user.user_id) return res.status(400).json({ error: 'You cannot delete your own account' });

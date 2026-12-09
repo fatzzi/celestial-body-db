@@ -48,6 +48,10 @@ const PG_ERRORS = {
   '23502': [400, 'A required field is missing'],                 // not_null_violation
   '22P02': [400, 'A value has the wrong format'],                // invalid_text_representation
   '22003': [400, 'A number is too large'],                       // numeric_value_out_of_range
+  '22001': [400, 'A text value is too long'],                    // string_data_right_truncation
+  '22007': [400, 'A date or time has the wrong format'],         // invalid_datetime_format
+  '22008': [400, 'A date or time is out of range'],              // datetime_field_overflow
+  '22023': [400, 'A value is not valid'],                        // invalid_parameter_value
   '42501': [403, null],                                          // insufficient_privilege
   P0001:   [400, null],                                          // RAISE EXCEPTION in our triggers/procedures
 };
@@ -66,6 +70,14 @@ const FRIENDLY_CONSTRAINTS = {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  // A body that is not valid JSON (thrown by express.json())
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request body is not valid JSON' });
+  }
+  // Errors our own route code throws with an HTTP status, e.g. 404
+  if (err.status && err.status < 500 && !err.code) {
+    return res.status(err.status).json({ error: err.message, sql: res.locals.sqlLog });
+  }
   const known = PG_ERRORS[err.code];
   if (!known) {
     console.error(err);
@@ -79,11 +91,17 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: message, code: err.code, constraint: err.constraint, sql: res.locals.sqlLog });
 });
 
-const PORT = Number(process.env.PORT) || 4000;
-pool
-  .query('SELECT 1')
-  .then(() => app.listen(PORT, () => console.log(`API listening on http://localhost:${PORT}`)))
-  .catch((err) => {
-    console.error('Cannot reach PostgreSQL. Is it running? (npm run db:start)\n', err.message || err.code);
-    process.exit(1);
-  });
+module.exports = app;   // used by scripts/test-api.js
+
+// Start the server only when this file is run directly (npm start),
+// not when a test script loads the app.
+if (require.main === module) {
+  const PORT = Number(process.env.PORT) || 4000;
+  pool
+    .query('SELECT 1')
+    .then(() => app.listen(PORT, () => console.log(`API listening on http://localhost:${PORT}`)))
+    .catch((err) => {
+      console.error('Cannot reach PostgreSQL. Is it running? (npm run db:start)\n', err.message || err.code);
+      process.exit(1);
+    });
+}

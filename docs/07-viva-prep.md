@@ -45,6 +45,12 @@ It locks the selected row until the transaction ends, so two people editing the 
 **Q: How does the audit log know which app user made a change, if the app always logs in as `celestial_app`?**
 In each write transaction the API runs `set_config('app.user_id', <id>, true)`. The trigger reads it with `current_setting`. The `true` makes it last only for that transaction.
 
+**Q: The app always logs in as `celestial_app`. Can't it just bypass the role rules with a direct UPDATE?**
+No. Table privileges decide which tables `celestial_app` can touch. The `trg_access_*` triggers then check every row against the role of the user the API says is acting (`app.user_id`). A direct `UPDATE app_user SET role = 'admin'` run as a student fails with "Only admins can create, change or delete users". The app also cannot read or overwrite password hashes, because its privileges on `app_user` are column-level. The database does trust the API to report *who* is acting; it does not trust the API's checks of what that user may do. `db:test` shows each case.
+
+**Q: What if an admin demotes the last admin?**
+The trigger `trg_keep_one_admin` refuses: "At least one admin must remain". It locks the admin rows first, so two admins demoting each other at the same moment cannot both succeed.
+
 **Q: Why is the audit trigger SECURITY DEFINER?**
 The app role can only SELECT from `activity_log`, so it cannot forge or delete entries. SECURITY DEFINER makes the trigger function run with its owner's rights, so the trigger can still insert.
 
@@ -63,7 +69,7 @@ Every query uses placeholders (`$1`, `$2`). The SQL text and the values are sent
 As bcrypt hashes made by `crypt(password, gen_salt('bf'))` from pgcrypto. Each hash has its own random salt. To log in, `crypt(attempt, stored_hash)` re-hashes with the same salt and compares.
 
 **Q: How do roles work?**
-After login the API signs a token with the user's id and role. Middleware reads it on every request. Students are blocked from catalogue writes by the API and again by `sp_assert_can_edit` in the database. "Only my own" rules are part of the SQL WHERE clause.
+After login the API signs a token with the user's id. On every request the middleware verifies it and **reads the user's current role from the database**, so a demoted or deleted user loses access at once, not when the token expires. Students are blocked from catalogue writes by the API and again in the database, by `sp_assert_can_edit` and the `trg_access_*` triggers. "Only my own" rules are part of the SQL WHERE clause and are checked again by the triggers. Login is limited to 5 wrong passwords per username and address in 15 minutes.
 
 **Q: Why no ORM?**
 So every query is hand-written SQL that we can explain. The SQL panel shows them live.
