@@ -46,28 +46,29 @@ export function LoadError({ message, onRetry }) {
 //   cancelled, so a slow old answer can never replace the new one.
 // * reload() fetches again with the same deps (after a save, or "Try again").
 export function useLoad(load, deps) {
-  const [state, setState] = useState({ data: null, error: '' });
-  const [attempt, setAttempt] = useState(0);
-  const lastKey = useRef(null);
   const key = JSON.stringify(deps);
+  // state.key records which deps the data belongs to. Data for other deps
+  // is never returned, not even for the one render before the new request
+  // starts, so another body's details can never flash on screen.
+  const [state, setState] = useState({ key: null, data: null, error: '' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    if (lastKey.current !== key) {
-      lastKey.current = key;
-      setState({ data: null, error: '' });     // different page/filter: don't show old data
-    }
     load(controller.signal)
-      .then((data) => setState({ data, error: '' }))
+      .then((data) => setState({ key, data, error: '' }))
       .catch((e) => {
-        if (e.name !== 'AbortError') setState((s) => ({ data: s.data, error: e.message }));
+        if (e.name !== 'AbortError') {
+          setState((s) => ({ key, data: s.key === key ? s.data : null, error: e.message }));
+        }
       });
     return () => controller.abort();
   }, [key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const current = state.key === key;
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  const setData = useCallback((data) => setState({ data, error: '' }), []);
-  return { data: state.data, error: state.error, reload, setData };
+  const setData = useCallback((data) => setState({ key, data, error: '' }), [key]);
+  return { data: current ? state.data : null, error: current ? state.error : '', reload, setData };
 }
 
 // const [busy, run] = useBusy();   onSubmit={() => run(async () => ...)}
