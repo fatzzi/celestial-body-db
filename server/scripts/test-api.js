@@ -58,7 +58,7 @@ async function main() {
   base = `http://localhost:${server.address().port}`;
   console.log('Celestial Body Database: API checks\n');
 
-  const adminToken = await login('admin', 'admin123');
+  const adminToken = await login('maria', 'admin123');
   const studentToken = await login('nawail', 'student123');
   const created = [];   // user ids to delete at the end
 
@@ -67,11 +67,11 @@ async function main() {
   });
 
   await test('Wrong password is refused (401)', async () => {
-    expectStatus(await call('POST', '/api/auth/login', { body: { username: 'admin', password: 'nope' } }), 401);
+    expectStatus(await call('POST', '/api/auth/login', { body: { username: 'maria', password: 'nope' } }), 401);
   });
 
   await test('Passwords never appear in the SQL log sent to the browser', async () => {
-    const r = await call('POST', '/api/auth/login', { body: { username: 'admin', password: 'admin123' } });
+    const r = await call('POST', '/api/auth/login', { body: { username: 'maria', password: 'admin123' } });
     expectStatus(r, 200);
     const sent = JSON.stringify(r.sql);
     if (sent.includes('admin123')) throw new Error('login SQL log contains the password');

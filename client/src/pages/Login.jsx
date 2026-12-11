@@ -7,7 +7,7 @@ import { Orb } from '../components/Art.jsx';
 import { Alert, Field } from '../components/ui.jsx';
 
 const DEMO = [
-  ['admin', 'admin123', 'admin'],
+  ['maria', 'admin123', 'admin'],
   ['fatima', 'research123', 'researcher'],
   ['nawail', 'student123', 'student'],
 ];

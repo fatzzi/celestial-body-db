@@ -47,7 +47,7 @@ def n(x, digits=None, positive=False):
 # --------------------------------------------------------------------------
 USERS = [
     # username, email, password, role, institution
-    ("admin",    "admin@celestial.test",  "admin123",    "admin",      "IBA Karachi"),
+    ("maria",    "maria@celestial.test",  "admin123",    "admin",      "IBA Karachi"),
     ("fatima",  "fatima@celestial.test",   "research123", "researcher", "Institute of Space Science"),
     ("dr_omar",  "omar@celestial.test",   "research123", "researcher", "IBA Karachi"),
     ("nawail",      "nawail@celestial.test",    "student123",  "student",    "IBA Karachi"),
@@ -157,7 +157,7 @@ OBSERVATIONS = [
     ("dr_omar", "Centaurus A",    "Atacama Large Millimeter Array (ALMA)", "2018-02-11 04:10", "microwave", "Molecular gas in the dust lane."),
     ("fatima", "Betelgeuse",     "Hubble Space Telescope",            "2020-01-27 16:00", "ultraviolet", "Great Dimming: dense outflow on southern hemisphere."),
     ("fatima", "Vega",           "Spitzer Space Telescope",           "2005-04-18 09:30", "infrared",    "Debris disk excess at 24 micron."),
-    ("admin",   "Sun",            "Gaia",                              "2020-01-01 00:00", "optical",     "Calibration reference entry."),
+    ("maria",   "Sun",            "Gaia",                              "2020-01-01 00:00", "optical",     "Calibration reference entry."),
     ("dr_omar", "Gaia BH3",       "Gaia",                              "2023-12-15 11:00", "optical",     "Astrometric wobble of companion star."),
     ("fatima", "Kepler-452 b",   "Kepler",                            "2013-05-10 07:00", "optical",     "Long-cadence photometry, 385 d transits."),
     ("fatima", "55 Cnc e",       "Spitzer Space Telescope",           "2011-01-06 23:00", "infrared",    "Thermal emission from the dayside of a hot super-Earth."),
@@ -220,24 +220,24 @@ def main():
 
     w("-- Galaxies  (CALL sp_add_galaxy(user, name, morphology, redshift, distance_mpc, diameter_kpc, magnitude, out id))")
     for g in GALAXIES:
-        w(f"CALL sp_add_galaxy(pg_temp.uid('admin'), {q(g[0])}, {q(g[1])}, {n(g[2])}, {n(g[3])}, {n(g[4])}, {n(g[5])}, NULL);")
+        w(f"CALL sp_add_galaxy(pg_temp.uid('maria'), {q(g[0])}, {q(g[1])}, {n(g[2])}, {n(g[3])}, {n(g[4])}, {n(g[5])}, NULL);")
     w("")
 
     w("-- Black holes")
     for b in BLACK_HOLES:
         gal = f"pg_temp.bid({q(b[1])})" if b[1] else "NULL"
-        w(f"CALL sp_add_black_hole(pg_temp.uid('admin'), {q(b[0])}, {gal}, {n(b[2])}, {n(b[3])}, NULL);")
+        w(f"CALL sp_add_black_hole(pg_temp.uid('maria'), {q(b[0])}, {gal}, {n(b[2])}, {n(b[3])}, NULL);")
     w("")
 
     w("-- Bright stars without planets in our data")
     for s in EXTRA_STARS:
-        w(f"CALL sp_add_star(pg_temp.uid('admin'), {q(s[0])}, pg_temp.bid({q(s[1])}), {q(s[2])}, "
+        w(f"CALL sp_add_star(pg_temp.uid('maria'), {q(s[0])}, pg_temp.bid({q(s[1])}), {q(s[2])}, "
           f"{n(s[3])}, {n(s[4])}, {n(s[5])}, {n(s[6])}, NULL);")
     w("")
 
     w("-- Host stars from the NASA Exoplanet Archive (all in the Milky Way)")
     for name, r in sorted(hosts.items()):
-        w(f"CALL sp_add_star(pg_temp.uid('admin'), {q(name)}, pg_temp.bid('Milky Way'), {q(r['st_spectype'])}, "
+        w(f"CALL sp_add_star(pg_temp.uid('maria'), {q(name)}, pg_temp.bid('Milky Way'), {q(r['st_spectype'])}, "
           f"{n(r['st_teff'], 1, True)}, {n(r['st_mass'], 4, True)}, {n(r['st_rad'], 4, True)}, {n(r['sy_dist'], 6, True)}, NULL);")
     w("")
 
@@ -248,7 +248,7 @@ def main():
         if fac not in NO_SINGLE_FACILITY and fac not in FACILITIES:
             raise SystemExit(f"Unknown facility in CSV: {fac!r} - add it to FACILITIES")
         ecc = "NULL" if r["pl_orbeccen"] == "" else n(min(float(r["pl_orbeccen"]), 0.9999), 4)
-        w(f"CALL sp_add_exoplanet(pg_temp.uid('admin'), {q(r['pl_name'])}, pg_temp.bid({q(r['hostname'])}), {fac_sql}, "
+        w(f"CALL sp_add_exoplanet(pg_temp.uid('maria'), {q(r['pl_name'])}, pg_temp.bid({q(r['hostname'])}), {fac_sql}, "
           f"{q(r['discoverymethod'])}, {r['disc_year'] or 'NULL'}, {n(r['pl_orbper'], 6, True)}, {n(r['pl_orbsmax'], 6, True)}, "
           f"{ecc}, {n(r['pl_rade'], 4, True)}, {n(r['pl_bmasse'], 4, True)}, NULL);")
     w("")

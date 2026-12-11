@@ -9,7 +9,7 @@
 5. Open a second, **private** browser window next to it. You only need it in the optional scene 9.
 6. Record with Xbox Game Bar (Windows + G) or OBS, with your voice.
 
-The two people in the demo are **Nawail** (a student) and **Fatima** (a researcher). Both log in with the buttons under the login box. The **admin** account is there too.
+The people in the demo are **Nawail** (a student), **Fatima** (a researcher) and **Miss Maria** (the admin, username `maria`). Each logs in with a button under the login box.
 
 ## The script
 
@@ -73,9 +73,9 @@ Read the **Say** lines in your own words. Each scene is about 15 seconds. Scenes
 
 **Say:** "And old notes about it can still be fixed."
 
-### 8. Passwords stay secret
+### 8. Miss Maria: passwords stay secret
 
-**Click:** **Log out**, **admin**, **Log in**. **users**, **Add user**: `demo_student`, `demo@uni.test`, any password, role student, **Create**. Then the yellow **SQL** button.
+**Click:** **Log out**, **maria**, **Log in**. **users**, **Add user**: `demo_student`, `demo@uni.test`, any password, role student, **Create**. Then the yellow **SQL** button.
 
 **Say:** "This panel shows every query the app ran. See the password? Just stars. It's never sent back to the browser."
 
@@ -83,9 +83,9 @@ Read the **Say** lines in your own words. Each scene is about 15 seconds. Scenes
 
 ### 9. Fatima loses access, instantly *(optional)*
 
-**Click:** in the private window, log in as **fatima**, **Add body**, type **Galaxy**, name `Demo Galaxy`, and don't save. In the admin window, on **users**, change fatima's role to **student**. Back in the private window, **Create body**.
+**Click:** in the private window, log in as **fatima**, **Add body**, type **Galaxy**, name `Demo Galaxy`, and don't save. In Miss Maria's window, on **users**, change fatima's role to **student**. Back in the private window, **Create body**.
 
-**Say:** "The admin changed Fatima's role a second ago, and the very next click is already blocked. No need to log Fatima out."
+**Say:** "Miss Maria, the admin, changed Fatima's role a second ago, and the very next click is already blocked. No need to log Fatima out."
 
 **Then:** set fatima back to **researcher**.
 
@@ -132,15 +132,34 @@ Reset with `db:setup` first. Open the yellow **SQL** panel only where it says so
 | Reports | **reports** → **Stars hosting three or more planets** → **Discovery facilities ranked** | "The first uses `GROUP BY` with `HAVING`. The second uses the window function `RANK() OVER (ORDER BY …)`." |
 | End | **Log out** | "So a student can read the whole catalogue and manage their own projects, and every rule is enforced by the database itself." |
 
+## Admin part only (Miss Maria, about 3 minutes)
+
+Reset with `db:setup` first. Miss Maria logs in with the **maria** button.
+
+| Scene | Click | Say |
+|---|---|---|
+| Log in | **maria** button → **Log in** | "Now we log in as Miss Maria, who has the **admin** role. Admins see two extra screens: Users and the Activity log." |
+| Users | **users** | "This is the `app_user` table. Each user has exactly one role, enforced by a `CHECK` constraint. Miss Maria's own role cannot be changed here, and a trigger guarantees at least one admin always remains." |
+| Add a user | **Add user**: `demo_student`, `demo@uni.test`, any password → **Create** → open **SQL** | "This calls the function `fn_register_user`, which stores a bcrypt hash, not the password. In the SQL panel the password parameter shows as stars: it is never sent back to the browser." |
+| Change a role | On **nawail**, set the role to **researcher**, then back to **student** | "An `UPDATE` on the `role` column. The database account the app uses may update only this column of `app_user`." |
+| ON DELETE RESTRICT | **Delete** on **fatima** → OK | "Refused. `observation.user_id` is a foreign key with `ON DELETE RESTRICT`, so a user who recorded observations cannot be deleted. Referential integrity is kept." |
+| ON DELETE CASCADE | **Delete** on **hina** → OK | "Hina had no observations, so the delete works. Hina's projects are removed with the user, because `project.owner_id` uses `ON DELETE CASCADE`." |
+| Facilities, RESTRICT | **facilities** → **Delete** on **Hubble Space Telescope** → OK | "Refused: Hubble is referenced by observations, again `ON DELETE RESTRICT`." |
+| Facilities, SET NULL | **Delete** on **SuperWASP** → OK, then **catalogue** → search `WASP-12` → open **WASP-12 b** | "SuperWASP is gone, but the planets it discovered stay. Their `discovered_by_facility_id` foreign key was set to `NULL` by `ON DELETE SET NULL`, so 'discovered by' is now empty." |
+| Soft delete | **catalogue** → search `Milky` → **Milky Way** → **Delete** → OK | "A galaxy is never physically deleted. A `BEFORE DELETE` trigger turns the `DELETE` into an `UPDATE` that sets `is_active` to false. This is a soft delete." |
+| Restore | **Restore** | "Only an admin can reactivate it: `is_active` goes back to true." |
+| Activity log | **activity log** → click the top row | "Every `INSERT`, `UPDATE` and `DELETE` we just made was written by an `AFTER` audit trigger into `activity_log`: who did it, on which table, and the row before and after, stored as `JSONB`. The app account can only read this table." |
+| End | **Log out** | "So the admin manages users and data, but even the admin cannot break the database's rules." |
+
 ## Live demo / viva (longer, about 10 minutes)
 
 Do the script above, but open the **SQL panel** at each step and point at the query. Then add:
 
 * **Edit transaction:** edit a star, set mass `-1` → rejected. The name change in the same save was rolled back too. Show the SQL panel: `BEGIN … ROLLBACK`.
 * **RESTRICT vs SET NULL:** Facilities → delete **Hubble Space Telescope** → refused (it has observations). Delete **SuperWASP** → works; open **WASP-12 b** → "Discovered by" is now empty.
-* **Ownership:** as **nawail**, open a project of **hina**'s. You won't see it (Projects shows only your own). As admin you see everyone's.
+* **Ownership:** as **nawail**, open a project of **hina**'s. You won't see it (Projects shows only your own). As Miss Maria (admin) you see everyone's.
 * **Database-level security:** run `npm --prefix server run db:test` (31 checks) and point at these lines. "A student cannot change roles directly in the database" and "Rule 2: a student cannot edit the catalogue directly in the database" prove that the rules hold even outside the app. "The last admin cannot be demoted" and "the app role cannot read password hashes" are also there. Then run `npm --prefix server run test:api` (13 checks of login, permissions and errors).
-* **Users:** as admin, try to delete **fatima** → refused (this user has observations). Delete **hina** → hina's projects go too (CASCADE).
+* **Users:** as Miss Maria, try to delete **fatima** → refused (this user has observations). Delete **hina** → hina's projects go too (CASCADE).
 
 Afterwards run `npm --prefix server run db:setup` to reset the data.
 

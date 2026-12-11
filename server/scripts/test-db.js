@@ -52,7 +52,7 @@ async function test(name, feature, fn, expectError) {
 async function main() {
   await client.connect();
 
-  const admin = await id('app_user', 'user_id', 'username', 'admin');
+  const admin = await id('app_user', 'user_id', 'username', 'maria');
   const researcher = await id('app_user', 'user_id', 'username', 'fatima');
   const student = await id('app_user', 'user_id', 'username', 'nawail');
   const milkyWay = await id('celestial_body', 'body_id', 'name', 'Milky Way');

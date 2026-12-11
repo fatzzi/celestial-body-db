@@ -115,8 +115,8 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
     { img: 'nope-jwst', who: 'fatima', say: 'That telescope didn’t exist back then. <em>Caught!</em>', do: '<b>Observations</b>, record Demo b with <b>JWST</b> in <b>2010</b>. Then switch to 2025 and save' },
     { img: 'asleep', who: 'fatima', say: 'It has history, so it isn’t thrown away. It just goes to <em>sleep</em>.', do: 'Open <b>K2-18 b</b>, click <b>Delete</b>' },
     { img: 'still-editable', who: 'fatima', say: 'Old notes about it can still be fixed.', do: '<b>Observations</b>, <b>Edit</b> the K2-18 b note, <b>Save</b>' },
-    { img: 'secret', who: 'admin', say: 'Every query is on show. Passwords <em>never</em> are.', do: 'Log in as <b>admin</b>. <b>Users</b>, <b>Add user</b>, then the yellow <b>SQL</b> button' },
-    { img: 'blocked', who: 'admin', say: 'Admin makes Fatima a student mid-form. Fatima’s next click is <em>stopped</em> straight away.', do: 'Fatima in a private window, filling a galaxy. Admin changes Fatima’s role. Fatima clicks <b>Create</b>. Then set Fatima back' },
+    { img: 'secret', who: 'admin', say: 'Every query is on show. Passwords <em>never</em> are.', do: 'Log in as <b>maria</b>. <b>Users</b>, <b>Add user</b>, then the yellow <b>SQL</b> button' },
+    { img: 'blocked', who: 'admin', say: 'Miss Maria makes Fatima a student mid-form. Fatima’s next click is <em>stopped</em> straight away.', do: 'Fatima in a private window, filling a galaxy. Miss Maria changes Fatima’s role. Fatima clicks <b>Create</b>. Then set Fatima back' },
     { img: 'reports', who: 'admin', say: 'Fun questions about space, answered with SQL.', do: '<b>Reports</b>, click a couple' },
     { img: 'activity', who: 'admin', say: 'And the database remembers <em>who</em> changed <em>what</em>.', do: '<b>Activity Log</b>, click a row' },
     { kind: 'end', img: 'dashboard', title: 'Thank <span>you!</span>', sub: 'The rules live in the database, so they always hold.' },
@@ -124,7 +124,7 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
   ];
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const whoLabel = { nawail: ['nawail', 'Nawail, student'], fatima: ['fatima', 'Fatima, researcher'], admin: ['admin', 'Admin'] };
+  const whoLabel = { nawail: ['nawail', 'Nawail, student'], fatima: ['fatima', 'Fatima, researcher'], admin: ['admin', 'Miss Maria, admin'] };
   const stamp = '<svg class="stamp" aria-hidden="true"><use href="#planet"/></svg>';
   const photo = (c) => `<figure class="photo" style="margin:0;position:relative"><span class="tape"></span><img src="img/${c.img}.jpg" alt="" loading="lazy"></figure>`;
 
