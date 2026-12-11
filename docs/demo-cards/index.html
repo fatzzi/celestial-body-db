@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestial DB demo cards</title>
+<meta name="claude:search" content="Picture cue cards for recording a demo of a celestial body database web app. Each card shows a screenshot of one moment, a short line to say and a tiny hint of what to click. Playful night-sky postcards with big rounded type, paged sideways like flash cards or a slide deck.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* VOICE occasion: playful, warm, few words, read at a glance while recording
+   IDEA postcards sent home from space, one per moment of the demo
+   PICTURE the real app screenshot pinned like a tilted photo, doodled stars and a ringed-planet stamp
+   COLOUR night plum ground, white card, candy pink lead, mint support, butter accent
+   TYPE Fredoka for what you say, Nunito for the tiny hints
+   LAYOUT one card per screen, sideways snap; photo left and words right on a laptop, stacked on a phone */
+:root{color-scheme:dark;--sky:#1d1440;--sky2:#2b1d5c;--card:#ffffff;--ink:#22183f;--soft:#6b5f8f;--pink:#ff6fae;--mint:#5fe0b7;--butter:#ffd95e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);color:var(--ink);font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.deck{position:relative;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;display:grid;place-items:center;padding:clamp(16px,3vw,40px) clamp(16px,4vw,56px) 96px}
+.card{position:relative;width:min(1240px,100%);max-height:100%;background:var(--card);border-radius:34px;padding:clamp(18px,3vw,40px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3.5vw,48px);align-items:center;box-shadow:0 18px 0 rgba(0,0,0,.22)}
+.photo{background:#fff;padding:12px 12px 14px;border-radius:14px;box-shadow:0 10px 26px rgba(29,20,64,.28);transform:rotate(-1.6deg)}
+.slide:nth-child(even) .photo{transform:rotate(1.4deg)}
+.photo img{display:block;width:100%;max-height:min(58vh,560px);object-fit:contain;object-position:top;border-radius:8px;background:#0d1020}
+.tape{position:absolute;top:-14px;left:50%;width:110px;height:30px;margin-left:-55px;background:color-mix(in srgb,var(--butter) 75%,transparent);transform:rotate(-4deg);border-radius:4px}
+.words{display:flex;flex-direction:column;gap:22px}
+.who{align-self:flex-start;font:700 15px/1 Nunito,sans-serif;padding:9px 14px;border-radius:99px;background:color-mix(in srgb,var(--mint) 30%,#fff);color:#135c47}
+.who.admin{background:color-mix(in srgb,var(--pink) 25%,#fff);color:#8c1d55}
+.who.sara{background:color-mix(in srgb,var(--butter) 45%,#fff);color:#6b4e00}
+.say{font:600 clamp(28px,3.4vw,46px)/1.1 Fredoka,system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance;margin:0}
+.say em{font-style:normal;color:var(--pink)}
+.do{display:flex;gap:12px;align-items:flex-start;font-size:clamp(16px,1.4vw,19px);color:var(--soft)}
+.do svg{flex:none;width:28px;height:28px;margin-top:-2px}
+.do b{color:var(--ink);font-weight:800}
+.stamp{position:absolute;right:clamp(14px,2vw,26px);top:clamp(14px,2vw,26px);width:62px;height:62px}
+/* cover + end */
+.big .card{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.title{font:700 clamp(44px,6vw,84px)/1 Fredoka,system-ui,sans-serif;letter-spacing:-.02em;margin:0;color:var(--ink)}
+.title span{color:var(--pink)}
+.sub{font:500 clamp(20px,2vw,26px)/1.3 Fredoka,sans-serif;color:var(--soft);margin:0}
+.btn{font:700 16px/1 Nunito,sans-serif;border:0;border-radius:99px;padding:14px 20px;cursor:pointer;min-height:44px}
+.btn.go{background:var(--pink);color:#fff;align-self:flex-start}
+.btn:focus-visible,.nav button:focus-visible,.dots button:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+/* backstage */
+.back .card{grid-template-columns:1fr;max-width:900px;overflow:auto;padding-block:24px}
+.back .words{gap:12px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{display:grid;gap:6px}
+.steps p{margin:0;color:var(--soft);font-size:15px}
+.cmd{display:flex;gap:8px;align-items:center}
+.cmd code{flex:1;font:600 14px/1.35 ui-monospace,Consolas,monospace;background:#f3effc;color:var(--ink);padding:7px 12px;border-radius:12px;overflow-x:auto;white-space:pre}
+.cmd button{background:#ece6fb;color:var(--ink);padding:0 14px;font-size:14px}
+/* controls */
+.nav{position:fixed;left:0;right:0;bottom:18px;display:flex;justify-content:center;align-items:center;gap:16px;pointer-events:none}
+.nav>*{pointer-events:auto}
+.nav button.arrow{width:54px;height:54px;border-radius:50%;border:0;background:var(--butter);color:var(--ink);font:700 26px/1 Fredoka,sans-serif;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.nav button.arrow:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:60vw}
+.dots button{width:12px;height:12px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.3);cursor:pointer}
+.dots button[aria-current=true]{background:var(--mint);transform:scale(1.35)}
+@media(max-width:820px){
+  body{overflow:auto}
+  .slide{place-items:start center;overflow-y:auto}
+  .card,.big .card{grid-template-columns:1fr;gap:18px;border-radius:26px}
+  .photo img{max-height:42vh}
+  .stamp{width:46px;height:46px}
+  .say{font-size:clamp(26px,7vw,34px)}
+}
+@media(prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg id="stars" aria-hidden="true"></svg>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="planet" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="17" fill="#5fe0b7"/>
+      <path d="M32 15a17 17 0 0 1 0 34a13 17 0 0 0 0-34z" fill="#2fb48c"/>
+      <circle cx="26" cy="26" r="4" fill="#bff5e3"/>
+      <ellipse cx="32" cy="34" rx="29" ry="8" fill="none" stroke="#ff6fae" stroke-width="4" transform="rotate(-18 32 34)"/>
+      <path d="M15 31a17 17 0 0 1 34 0" fill="none" stroke="#5fe0b7" stroke-width="5" transform="rotate(-18 32 34)"/>
+    </symbol>
+    <symbol id="hand" viewBox="0 0 28 28">
+      <circle cx="14" cy="14" r="13" fill="#ffd95e"/>
+      <path d="M10 8v9l-2-2c-1-1-2.6 0-1.8 1.2L11 22h8l1-6c.2-1.2-.6-2-1.6-2H14V8c0-1.3-2-1.3-2 0" fill="#22183f"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main class="deck" id="deck" tabindex="-1">
+  <!-- cards are written by the script below from the list, so they stay short and alike -->
+</main>
+
+<nav class="nav" aria-label="Cards">
+  <button class="arrow" id="prev" aria-label="Previous card">‹</button>
+  <div class="dots" id="dots"></div>
+  <button class="arrow" id="next" aria-label="Next card">›</button>
+</nav>
+
+<script>
+{
+  const cards = [
+    { kind: 'cover', img: 'dashboard', title: 'Celestial <span>DB</span>', sub: 'Stars, planets, black holes and galaxies, all in one friendly database.' },
+    { img: 'catalogue', who: '', say: 'Space data is scattered across lots of websites, and you can only <em>look</em>. We put it in one place, and let people log what they see.', do: 'Just talk over this one' },
+    { img: 'login', who: 'ali', say: 'Meet Ali, a student. Everyone here gets a <em>role</em>.', do: 'Click <b>ali</b>, then <b>Log in</b>' },
+    { img: 'trappist', who: 'ali', say: 'A real star, with its real planets.', do: '<b>Catalogue</b>, search <b>trappist</b>, open <b>TRAPPIST-1</b>' },
+    { img: 'project', who: 'ali', say: 'Students can collect planets into their own <em>projects</em>.', do: 'Open <b>TRAPPIST-1 e</b>, pick <b>Hot Jupiters</b>, <b>Add</b>' },
+    { img: 'nope-orbit', who: 'sara', say: 'That orbit is impossible, so the database says <em>no</em>.', do: 'Log in as <b>dr_sara</b>. <b>Add body</b>: Exoplanet, Demo b, host TRAPPIST-1, eccentricity <b>1.5</b>' },
+    { img: 'created', who: 'sara', say: 'Fix the orbit and it saves in one go.', do: 'Change eccentricity to <b>0.1</b>, <b>Create body</b>' },
+    { img: 'nope-jwst', who: 'sara', say: 'That telescope didn’t exist back then. <em>Caught!</em>', do: '<b>Observations</b>, record Demo b with <b>JWST</b> in <b>2010</b>. Then switch to 2025 and save' },
+    { img: 'asleep', who: 'sara', say: 'It has history, so it isn’t thrown away. It just goes to <em>sleep</em>.', do: 'Open <b>K2-18 b</b>, click <b>Delete</b>' },
+    { img: 'still-editable', who: 'sara', say: 'Old notes about it can still be fixed.', do: '<b>Observations</b>, <b>Edit</b> the K2-18 b note, <b>Save</b>' },
+    { img: 'secret', who: 'admin', say: 'Every query is on show. Passwords <em>never</em> are.', do: 'Log in as <b>admin</b>. <b>Users</b>, <b>Add user</b>, then the yellow <b>SQL</b> button' },
+    { img: 'blocked', who: 'admin', say: 'Admin makes Sara a student mid-form. Sara’s next click is <em>stopped</em> straight away.', do: 'Sara in a private window, filling a galaxy. Admin changes Sara’s role. Sara clicks <b>Create</b>. Then set Sara back' },
+    { img: 'reports', who: 'admin', say: 'Fun questions about space, answered with SQL.', do: '<b>Reports</b>, click a couple' },
+    { img: 'activity', who: 'admin', say: 'And the database remembers <em>who</em> changed <em>what</em>.', do: '<b>Activity Log</b>, click a row' },
+    { kind: 'end', img: 'dashboard', title: 'Thank <span>you!</span>', sub: 'The rules live in the database, so they always hold.' },
+    { kind: 'back' }
+  ];
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const whoLabel = { ali: ['ali', 'Ali, student'], sara: ['sara', 'Sara, researcher'], admin: ['admin', 'Admin'] };
+  const stamp = '<svg class="stamp" aria-hidden="true"><use href="#planet"/></svg>';
+  const photo = (c) => `<figure class="photo" style="margin:0;position:relative"><span class="tape"></span><img src="img/${c.img}.jpg" alt="" loading="lazy"></figure>`;
+
+  const commands = [
+    ['Get the code (one time)', 'git clone https://github.com/fatzzi/celestial-body-db.git\ncd celestial-body-db\ngit checkout nawailkhan/dazzling-bell-wwuizl'],
+    ['Settings: copy the example file, then put your postgres password in it', 'copy server\\.env.example server\\.env'],
+    ['Install (one time)', 'npm --prefix server install\nnpm --prefix client install'],
+    ['Fresh data, right before each take', 'npm --prefix server run db:setup'],
+    ['Terminal one: the server', 'npm --prefix server start'],
+    ['Terminal two: the website, then open localhost:5173', 'npm --prefix client run dev']
+  ];
+
+  const html = cards.map((c, i) => {
+    if (c.kind === 'back') {
+      return `<section class="slide back" id="backstage" aria-label="Before you record"><div class="card">${stamp}
+        <div class="words"><h2 class="title" style="font-size:clamp(32px,3.6vw,46px)">Before you hit <span>record</span></h2>
+        <ol class="steps">${commands.map(([label, cmd]) => `<li><p>${esc(label)}</p><div class="cmd"><code>${esc(cmd)}</code><button class="btn copy" data-cmd="${esc(cmd)}">Copy</button></div></li>`).join('')}</ol>
+        <p class="sub" style="font-size:17px">Two browser windows side by side: a normal one and a private one, for Sara.</p></div></div></section>`;
+    }
+    if (c.kind) {
+      return `<section class="slide big" aria-label="${c.kind === 'cover' ? 'Cover' : 'The end'}"><div class="card">
+        <div class="words"><h1 class="title">${c.title}</h1><p class="sub">${c.sub}</p>
+        ${c.kind === 'cover' ? '<button class="btn go" data-jump="backstage">Setting up first? Start here</button>' : ''}</div>${photo(c)}</div></section>`;
+    }
+    const w = whoLabel[c.who];
+    return `<section class="slide" aria-label="Card"><div class="card">${stamp}${photo(c)}
+      <div class="words">${w ? `<span class="who ${w[0]}">${w[1]}</span>` : ''}<p class="say">${c.say}</p>
+      <p class="do"><svg aria-hidden="true"><use href="#hand"/></svg><span>${c.do}</span></p></div></div></section>`;
+  }).join('');
+
+  const deck = document.getElementById('deck');
+  const dots = document.getElementById('dots');
+  deck.innerHTML = html;
+  const slides = [...deck.children];
+  dots.innerHTML = slides.map((s, i) => `<button aria-label="Go to card" data-i="${i}"></button>`).join('');
+
+  let current = 0;
+  const go = (i) => { current = Math.max(0, Math.min(slides.length - 1, i)); slides[current].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); };
+  const mark = () => { [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === current))); };
+  const watcher = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting && e.intersectionRatio > 0.6) { current = slides.indexOf(e.target); mark(); }
+  }, { root: deck, threshold: [0.6] });
+  slides.forEach((s) => watcher.observe(s));
+  mark();
+
+  document.getElementById('prev').addEventListener('click', () => go(current - 1));
+  document.getElementById('next').addEventListener('click', () => go(current + 1));
+  dots.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(Number(b.dataset.i)); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('code')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); }
+  });
+  deck.addEventListener('click', async (e) => {
+    const jump = e.target.closest('[data-jump]');
+    if (jump) go(slides.findIndex((s) => s.id === jump.dataset.jump));
+    const copy = e.target.closest('.copy');
+    if (copy) {
+      try { await navigator.clipboard.writeText(copy.dataset.cmd); copy.textContent = 'Copied'; }
+      catch { copy.textContent = 'Select it'; }
+      setTimeout(() => { copy.textContent = 'Copy'; }, 1400);
+    }
+  });
+
+  // a sky of stars: seeded, so it looks the same every time
+  const sky = document.getElementById('stars');
+  const paint = () => {
+    const W = sky.clientWidth, H = sky.clientHeight;
+    let seed = 7;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    let out = '';
+    for (let k = 0; k < 90; k++) {
+      const x = rnd() * W, y = rnd() * H, r = 0.6 + rnd() * 1.6;
+      out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.25 + rnd() * 0.6).toFixed(2)}"/>`;
+    }
+    for (let k = 0; k < 7; k++) {
+      const x = rnd() * W, y = rnd() * H, s = 6 + rnd() * 8, c = ['#ffd95e', '#ff6fae', '#5fe0b7'][k % 3];
+      out += `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z" fill="${c}" opacity=".85"/>`;
+    }
+    sky.innerHTML = out;
+  };
+  const skyWatch = new ResizeObserver(paint);
+  skyWatch.observe(sky);
+}
+</script>
+</body>
+</html>
