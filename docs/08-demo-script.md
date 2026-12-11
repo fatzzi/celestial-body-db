@@ -165,17 +165,75 @@ Say this at the very end of the video, after the last role.
 >
 > Thank you."
 
-## Live demo / viva (longer, about 10 minutes)
+## Live presentation (10 minutes, no recording)
 
-Do the script above, but open the **SQL panel** at each step and point at the query. Then add:
+### Have open before you start
 
-* **Edit transaction:** edit a star, set mass `-1` → rejected. The name change in the same save was rolled back too. Show the SQL panel: `BEGIN … ROLLBACK`.
-* **RESTRICT vs SET NULL:** Facilities → delete **Hubble Space Telescope** → refused (it has observations). Delete **SuperWASP** → works; open **WASP-12 b** → "Discovered by" is now empty.
-* **Ownership:** as **nawail**, open a project of **hina**'s. You won't see it (Projects shows only your own). As Miss Maria (admin) you see everyone's.
-* **Database-level security:** run `npm --prefix server run db:test` (31 checks) and point at these lines. "A student cannot change roles directly in the database" and "Rule 2: a student cannot edit the catalogue directly in the database" prove that the rules hold even outside the app. "The last admin cannot be demoted" and "the app role cannot read password hashes" are also there. Then run `npm --prefix server run test:api` (13 checks of login, permissions and errors).
-* **Users:** as Miss Maria, try to delete **fatima** → refused (this user has observations). Delete **hina** → hina's projects go too (CASCADE).
+1. **Presentation sheet:** `docs/presentation.html` in the browser. It has the idea, interview, business rules, both ERDs, the changes, the relational schema and the DDL file list. Fill in the yellow boxes first.
+2. **DDL script:** `database/create_database.sql` open in VS Code.
+3. **The app:** reset with `npm --prefix server run db:setup`, start the server and the website, and open http://localhost:5173 on the login page. Keep a private window ready for Fatima.
+4. **Backup:** if anything fails live, `docs/screenshots/` has every screen.
 
-Afterwards run `npm --prefix server run db:setup` to reset the data.
+You can be stopped and questioned at any point. Answer, then continue from where you were.
+
+### 0:00 to 3:30: design (presentation sheet)
+
+**Idea (30 s), section 1.**
+> "Astronomy data is spread over separate read-only sites. Our database keeps stars, exoplanets, black holes and galaxies in one PostgreSQL schema, with real NASA data. Researchers record observations made at facilities, students group bodies into projects, and the business rules are enforced inside the database."
+
+**Interview (45 s), section 2.** Say who you interviewed, the three findings, and how they shaped the design.
+
+**Business rules (60 s), section 3.** Point at rules 3, 8, 10 and 11.
+> "Every rule names the database feature that enforces it: CHECK and UNIQUE constraints, foreign keys, stored procedures and triggers. We'll show four of them failing live."
+
+**ERD (45 s), sections 4 and 5.**
+> "`CELESTIAL_BODY` is a supertype with four disjoint subtypes sharing its primary key. Projects and bodies are many-to-many, resolved by the junction table `PROJECT_BODY`. Since Milestone 1 we removed `bh_class` from `BLACK_HOLE`: it depends on mass, a transitive dependency that breaks 3NF, so it is now computed in a view. `USER` became `app_user` because `user` is reserved in PostgreSQL."
+
+**DDL (30 s), VS Code.** Scroll `create_database.sql`: show `CREATE TABLE celestial_body`, one `CHECK`, one `CREATE TRIGGER`.
+> "This one script creates the whole database: tables, constraints, functions, procedures, triggers, views, the app's limited role and the seed data. We ran it with `npm run db:setup`."
+
+### 3:30 to 9:00: live app
+
+**Student: Nawail (1 min).**
+1. Log in as **nawail**.
+   > "A student. Passwords are bcrypt hashes checked by `fn_authenticate`."
+2. **catalogue**, search `trappist`, open **TRAPPIST-1**.
+   > "A star subtype with seven exoplanets through the foreign key `host_star_id`: one-to-many."
+3. Open **TRAPPIST-1 e**, add it to **Hot Jupiters**.
+   > "A row in the junction table, through the stored procedure `sp_add_body_to_project`, which checks ownership."
+
+**Researcher: Fatima (2 min).**
+1. Log out, log in as **fatima**. **Add body**: Exoplanet, `Demo b`, host TRAPPIST-1, eccentricity `1.5`, **Create body**.
+   > "Rejected by a CHECK constraint."
+2. Change it to `0.1`, **Create body**.
+   > "One `CALL` inserts the supertype and subtype rows in one transaction."
+3. **observations**, **Record observation**: Demo b, JWST, a date in 2010, **Record**.
+   > "Rejected by a trigger: JWST only started operating in 2022."
+4. **catalogue**, **K2-18 b**, **Delete**.
+   > "It has observations, so a `BEFORE DELETE` trigger turns the delete into a soft delete: `is_active` becomes false."
+
+**Admin: Miss Maria (2 min).**
+1. Log out, log in as **maria**. **users**, **Delete** on **fatima**.
+   > "Refused: `ON DELETE RESTRICT` on `observation.user_id`."
+2. **Add user** with any details, then open **SQL**.
+   > "Every query the server runs, parameterised, with the password hidden."
+3. **activity log**, click the top row.
+   > "An `AFTER` audit trigger recorded every change we just made, before and after, as `JSONB`."
+
+**Spare time? (30 s).** Run `npm --prefix server run db:test` in the terminal.
+> "31 automated checks that the rules hold even outside the app."
+
+### 9:00 to 10:00: conclusion
+
+Use the ending conclusion above, then take questions.
+
+### Likely questions, short answers
+
+* **Why supertype/subtype?** Shared attributes in one table, type-specific ones in subtypes, no NULL-filled columns, and every body has one ID for observations and projects.
+* **Where is 3NF shown?** `bh_class` removed (transitive dependency). Every non-key attribute depends only on its table's key.
+* **Function vs procedure vs trigger?** A function returns a value; a procedure is `CALL`ed to do work, with transactions; a trigger runs automatically on `INSERT`, `UPDATE` or `DELETE`.
+* **What stops SQL injection?** Parameterised queries: values are sent separately as `$1`, `$2`.
+* **What if someone bypasses the app?** The app's database role has least privilege, and the access triggers re-check roles inside PostgreSQL.
 
 ## Splitting the talk between team members
 

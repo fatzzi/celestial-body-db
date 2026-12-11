@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestial Body Database: presentation sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap">
+<style>
+:root{--sky:#1d1440;--sky2:#2b1d5c;--ink:#22183f;--soft:#6b5f8f;--pink:#ff6fae;--mint:#5fe0b7;--butter:#ffd95e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%) fixed;color:#f6f1ff;font:600 17px/1.5 Nunito,'Segoe UI',sans-serif}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:10px;background:rgba(29,20,64,.9);backdrop-filter:blur(6px)}
+nav a{color:#bfb3e6;text-decoration:none;font:700 14px/1 'Space Mono',monospace;padding:8px 12px;border-radius:99px}
+nav a:hover{background:#352672;color:#fff}
+main{max-width:1100px;margin:0 auto;padding:24px 18px 80px}
+header{text-align:center;padding:30px 0 10px}
+h1{font:700 clamp(36px,5vw,58px)/1.05 Fredoka,sans-serif;margin:0}
+h1 span{color:var(--butter)}
+.lead{color:#bfb3e6;font:500 20px Fredoka,sans-serif;margin:8px 0 0}
+section{background:#fff;color:var(--ink);border-radius:28px;padding:26px 30px;margin:26px 0;box-shadow:0 8px 0 rgba(0,0,0,.22)}
+h2{font:600 30px/1.1 Fredoka,sans-serif;margin:0 0 14px;display:flex;align-items:center;gap:12px}
+h2 b{font:700 15px 'Space Mono',monospace;background:var(--butter);border-radius:99px;padding:5px 12px}
+h3{font:600 21px Fredoka,sans-serif;margin:18px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:9px 10px;border-bottom:2px solid #ece6fb;vertical-align:top}
+th{font:700 12px 'Space Mono',monospace;color:var(--soft)}
+td:first-child{font:700 15px 'Space Mono',monospace;color:#8c1d55;white-space:nowrap}
+code{font:14px 'Space Mono',monospace;background:#f4f0fe;padding:2px 6px;border-radius:6px}
+.todo{background:#fff1b8;border:2px dashed #e0b400;border-radius:14px;padding:3px 10px;color:#6b4e00;font-weight:800}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+figure{margin:0}
+figure img{width:100%;border-radius:16px;border:2px solid #ece6fb;background:#fff;cursor:zoom-in}
+figcaption{font:600 18px Fredoka,sans-serif;text-align:center;margin-top:6px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.role{border-radius:20px;padding:16px}
+.role h3{margin:0 0 6px}
+.r1{background:#c9f5e6}.r2{background:#fff1b8}.r3{background:#ffd6e8}
+.cmd{font:15px 'Space Mono',monospace;background:var(--sky);color:#e5dcff;border-radius:14px;padding:12px 16px;overflow-x:auto;white-space:pre}
+ul{margin:6px 0;padding-left:22px}
+@media(max-width:800px){.pics,.roles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="#idea">idea</a><a href="#interview">interview</a><a href="#rules">business rules</a>
+  <a href="#erd">ERD</a><a href="#changes">changes</a><a href="#schema">schema</a><a href="#ddl">DDL</a><a href="#roles">roles</a>
+</nav>
+<main>
+<header>
+  <h1>Celestial <span>Body</span> Database</h1>
+  <p class="lead">CS 341 · <span class="todo">team names and ERPs</span></p>
+</header>
+
+<section id="idea">
+  <h2><b>1</b> The idea</h2>
+  <p>Astronomy data is spread over separate, read-only sites: NASA Exoplanet Archive (planets), SIMBAD (stars), NED (galaxies). Each has its own names and formats.</p>
+  <p>Our system keeps <b>stars, exoplanets, black holes and galaxies in one PostgreSQL database</b>, loaded with real NASA data. Researchers record <b>observations</b> made at <b>facilities</b>, and students group bodies into their own <b>projects</b>. The rules are enforced <b>inside the database</b>.</p>
+</section>
+
+<section id="interview">
+  <h2><b>2</b> Interview</h2>
+  <table>
+    <tr><td>who</td><td><span class="todo">name</span>, professor of particle physics, <span class="todo">department and institution</span></td></tr>
+    <tr><td>when</td><td><span class="todo">date</span>, <span class="todo">in person / call / video</span></td></tr>
+    <tr><td>recording</td><td><span class="todo">link</span></td></tr>
+    <tr><td>finding 1</td><td><span class="todo">fill in</span></td></tr>
+    <tr><td>finding 2</td><td><span class="todo">fill in</span></td></tr>
+    <tr><td>finding 3</td><td><span class="todo">fill in</span></td></tr>
+    <tr><td>effect</td><td><span class="todo">how the findings shaped the rules and entities</span></td></tr>
+  </table>
+</section>
+
+<section id="rules">
+  <h2><b>3</b> Business rules</h2>
+  <table>
+    <tr><th>#</th><th>rule</th><th>enforced by</th></tr>
+    <tr><td>1</td><td>Every user has exactly one role: admin, researcher or student</td><td><code>CHECK</code>, <code>NOT NULL</code></td></tr>
+    <tr><td>2</td><td>Only admins and researchers add or edit bodies and observations; students read and manage their own projects</td><td>procedure <code>sp_assert_can_edit</code>, triggers <code>trg_access_*</code></td></tr>
+    <tr><td>3</td><td>Every body is exactly one of star, exoplanet, black hole or galaxy</td><td><code>CHECK</code> + subtype triggers (disjoint, total)</td></tr>
+    <tr><td>4</td><td>Body names are unique</td><td><code>UNIQUE</code></td></tr>
+    <tr><td>5</td><td>Every exoplanet has exactly one host star; a star can host many</td><td><code>host_star_id NOT NULL</code> FK</td></tr>
+    <tr><td>6</td><td>A star or black hole belongs to at most one galaxy</td><td>nullable FK <code>galaxy_id</code></td></tr>
+    <tr><td>7</td><td>An exoplanet's discovery facility is optional</td><td>nullable FK, <code>ON DELETE SET NULL</code></td></tr>
+    <tr><td>8</td><td>Mass, radius, distance, period are positive; eccentricity is 0 to under 1</td><td>26 <code>CHECK</code> constraints</td></tr>
+    <tr><td>9</td><td>A black hole's class matches its mass</td><td>computed by <code>fn_bh_class()</code>, never stored</td></tr>
+    <tr><td>10</td><td>An observation has one user, facility and body; not in the future or before the facility existed</td><td>3 FKs + trigger <code>trg_observation_validate</code></td></tr>
+    <tr><td>11</td><td>Galaxies, stars with planets and observed bodies are never hard-deleted, only marked inactive</td><td>trigger <code>trg_body_soft_delete</code></td></tr>
+    <tr><td>12</td><td>A project has one owner and many bodies; a body can be in many projects</td><td>junction table <code>project_body</code></td></tr>
+    <tr><td>13</td><td>Only a project's owner or an admin can change it</td><td><code>sp_add_body_to_project</code> + triggers</td></tr>
+  </table>
+</section>
+
+<section id="erd">
+  <h2><b>4</b> ERD: before and after</h2>
+  <div class="pics">
+    <figure><a href="../erd.png" target="_blank"><img src="../erd.png" alt="Milestone 1 ERD"></a><figcaption>Milestone 1</figcaption></figure>
+    <figure><a href="erd-final.png" target="_blank"><img src="erd-final.png" alt="Final ERD"></a><figcaption>Final</figcaption></figure>
+  </div>
+  <p style="text-align:center;color:var(--soft)">Click a diagram to open it full size.</p>
+</section>
+
+<section id="changes">
+  <h2><b>5</b> What changed, and why</h2>
+  <table>
+    <tr><th>change</th><th>why</th></tr>
+    <tr><td>bh_class</td><td>Removed from <code>BLACK_HOLE</code>; computed from mass in a view. Storing it was a transitive dependency (<code>body_id → mass_solar → bh_class</code>), which breaks 3NF. It also makes Rule 9 impossible to break.</td></tr>
+    <tr><td>USER</td><td>Renamed <code>app_user</code>: <code>user</code> is a reserved word in PostgreSQL.</td></tr>
+    <tr><td>activity_log</td><td>Added for the audit trigger. Not a business entity.</td></tr>
+    <tr><td>fixed values</td><td><code>facility_type</code> and <code>discovery_method</code> limited to set values so <code>CHECK</code> can enforce them.</td></tr>
+    <tr><td>real data</td><td>Galaxy <code>redshift</code> may be negative (Andromeda approaches us); <code>distance_mpc</code> may be 0 (Milky Way).</td></tr>
+  </table>
+</section>
+
+<section id="schema">
+  <h2><b>6</b> Relational schema</h2>
+  <figure><a href="relational-schema.png" target="_blank"><img src="relational-schema.png" alt="Relational schema"></a><figcaption>Generated from the live database: tables, keys and ON DELETE actions</figcaption></figure>
+</section>
+
+<section id="ddl">
+  <h2><b>7</b> DDL script</h2>
+  <p>The whole database is built from one script: <code>database/create_database.sql</code>. It joins these files, in order:</p>
+  <table>
+    <tr><td>01_schema.sql</td><td>tables, keys, <code>CHECK</code>, <code>UNIQUE</code>, indexes</td></tr>
+    <tr><td>02_functions.sql</td><td>functions, e.g. password hashing, black hole class</td></tr>
+    <tr><td>03_procedures.sql</td><td>stored procedures, e.g. <code>sp_add_exoplanet</code></td></tr>
+    <tr><td>04_triggers.sql</td><td>soft delete, observation checks, access rules, audit log</td></tr>
+    <tr><td>05_views.sql</td><td>views with joins and derived values</td></tr>
+    <tr><td>06_roles.sql</td><td>least-privilege database role for the app</td></tr>
+    <tr><td>07_seed.sql</td><td>real NASA data and demo users</td></tr>
+  </table>
+  <p>We ran it with:</p>
+  <div class="cmd">npm --prefix server run db:setup</div>
+</section>
+
+<section id="roles">
+  <h2><b>8</b> Roles in the demo</h2>
+  <div class="roles">
+    <div class="role r1"><h3>Nawail · student</h3>Reads everything. Creates and manages own projects.</div>
+    <div class="role r2"><h3>Fatima · researcher</h3>Adds and edits bodies. Records observations.</div>
+    <div class="role r3"><h3>Miss Maria · admin</h3>Manages users, restores inactive bodies, reads the activity log.</div>
+  </div>
+</section>
+</main>
+</body>
+</html>
