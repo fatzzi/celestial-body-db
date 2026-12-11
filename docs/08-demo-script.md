@@ -1,57 +1,127 @@
 # 8. Demo script
 
-## Before you start (5 minutes before)
+## Before you record
 
-1. Start PostgreSQL. On the WSL laptop, run `npm --prefix server run db:start` and leave that window open.
-2. Reset the data: `npm --prefix server run db:setup`.
-3. Check the rules: `npm --prefix server run db:test`. It should print `31 passed, 0 failed`. Then `npm --prefix server run test:api` should print `13 passed, 0 failed`; it removes the users it creates, but run `db:setup` again afterwards for a clean activity log.
-4. Start the API with `npm --prefix server start`, then the app with `npm --prefix client run dev`.
-5. Open http://localhost:5173. Zoom the browser to about 110% so the projector is readable.
+1. Make sure PostgreSQL is running (on Windows it starts by itself).
+2. Reset the data, so every take starts the same: `npm --prefix server run db:setup`
+3. Start the server (`npm --prefix server start`) and, in a second window, the website (`npm --prefix client run dev`).
+4. Open http://localhost:5173 and zoom the browser to about 110%.
+5. Open a second, **private** browser window next to it. You only need it in the optional scene 9.
+6. Record with Xbox Game Bar (Windows + G) or OBS, with your voice.
 
-## Recording setup
+The two people in the demo are **Nawail** (a student) and **Fatima** (a researcher). Both log in with the buttons under the login box. The **admin** account is there too.
 
-* Record the browser window with OBS Studio, Xbox Game Bar (Windows + G) or any screen recorder, with your voice.
-* Open **two** browser windows side by side: a normal window and a **private / incognito** window. Each window keeps its own login. You need the second window only in step 10.
-* Run `npm --prefix server run db:setup` just before recording, so the data starts clean. Run it again before a second take.
-* Every step below was rehearsed on a fresh database, and the messages shown are the ones the app gives.
+## The script
 
-## What to say first (about 20 seconds)
+Read the **Say** lines in your own words. Each scene is about 15 seconds. Scenes marked *optional* can be cut.
 
-> "Astronomy data is spread over separate websites: the NASA Exoplanet Archive for planets, SIMBAD for stars, NED for galaxies. They are read-only catalogues. Our Celestial Body Database keeps stars, exoplanets, black holes and galaxies in **one** PostgreSQL database, loaded with real NASA data. Users can also record their own observations and group bodies into projects. The business rules are enforced **inside the database**, with constraints, triggers and stored procedures, so they hold even if someone bypasses the website."
+### Opening
 
-## The video (about 3 minutes)
+**Say:** "Space data lives on lots of separate websites: one for planets, one for stars, one for galaxies. And you can only read them. We built one database that holds all of it: stars, planets, black holes and galaxies, using real NASA data. People can also log what they observe and collect bodies into projects. And the rules live inside the database itself, so nobody can sneak past them."
 
-About 15 seconds per step. Speak while you click. If you need to cut to 2–3 minutes, skip the steps marked *(optional)*.
+### 1. Meet Nawail
 
-| # | Do | Say |
-|---|---|---|
-| 1 | Login page → click the **ali** demo button → **Log in** | "Three roles: admin, researcher and student. Ali is a student. Passwords are stored as bcrypt hashes inside PostgreSQL." |
-| 2 | Dashboard | "Real NASA data: 246 exoplanets, 140 stars, 10 galaxies, 9 black holes." |
-| 3 | **Catalogue** → type `trappist` → **Search** → open **TRAPPIST-1** | "One supertype table, celestial_body, with four subtype tables. This star's view counts its 7 planets." |
-| 4 | Click **TRAPPIST-1 e** → in "Add to one of my projects…" choose **Hot Jupiters** → **Add** | "Projects and bodies are many-to-many, through a junction table. A stored procedure checks that this is my project. The list hides projects that already contain this planet." |
-| 5 | **Log out** → **dr_sara** → Log in → **Catalogue** → **Add body** → Type **Exoplanet**, Name `Demo b`, Host star **TRAPPIST-1**, Eccentricity `1.5` → **Create body** | Red message: *"Eccentricity must be at least 0 and less than 1"*. "Dr Sara is a researcher. The database rejected this with a CHECK constraint." |
-| 6 | Change Eccentricity to `0.1` → **Create body** | "One CALL to a stored procedure creates both the body row and the exoplanet row, in one transaction." |
-| 7 | **Observations** → **Record observation** → Body **Demo b**, Facility **James Webb Space Telescope (JWST)**, date in **2010** → **Record** | *"This facility only started operating in 2022"*. "A trigger checks the facility's start year." Change the year to **2025** → **Record** → *"Observation recorded."* "The button is disabled while saving, so a double click cannot record it twice." |
-| 8 | **Catalogue** → search `K2-18` → open **K2-18 b** → **Delete** → OK | *"…marked inactive instead of deleted (Rule 11)"*. "It has observations, so a trigger soft-deletes it instead." Then **Observations** → **Edit** on the K2-18 b row → change the notes → **Save** → *"Observation updated."* "Old observations stay editable after their body is deactivated." |
-| 9 | **Log out** → **admin** → Log in → **Users** → **Add user**: `demo_student`, `demo@uni.test`, any password, role student → **Create** → open the yellow **SQL** button | "The SQL panel shows every query the server ran. In the second entry, `fn_register_user`, the password is shown as `********`. Passwords are never sent back to the browser." → **Close SQL** |
-| 10 | In the **private window**, log in as **dr_sara** → **Add body** → Type **Galaxy**, Name `Demo Galaxy`, Morphology **spiral**, and don't save yet. In the **admin window**, on **Users**, change dr_sara's role to **student**. Back in the private window → **Create body** | *"Only admin or researcher users can do this"*. "Her role is checked on every request, so the change applied at once, without logging her out." Change her back to **researcher**. *(optional)* |
-| 11 | Admin window → **Catalogue** → **Milky Way** → **Delete** → OK → **Restore** | "Galaxies are never hard-deleted; only an admin can restore them." *(optional)* |
-| 12 | **Reports** → click 2 or 3 reports | "Analytical SQL: GROUP BY with HAVING, window functions, CTEs and correlated subqueries. Each report shows its query." |
-| 13 | **Activity Log** → click a row | "Every insert, update and delete was recorded by an audit trigger, including who did it and the data before and after. The app can read this log but cannot change it." |
+**Click:** the **nawail** button, then **Log in**.
 
-End with:
+**Say:** "Everyone here has a role: admin, researcher or student. Nawail is a student. Passwords are stored scrambled inside the database, never as plain text."
 
-> "The rules live in the database, the app is a thin layer on top of it, and the SQL panel shows the query behind every screen. Thank you."
+### 2. The sky at a glance
+
+**Click:** nothing. Just let the dashboard show.
+
+**Say:** "Here's everything in the database, by type. Click any of them to dive in."
+
+### 3. A real star
+
+**Click:** **catalogue**, type `trappist`, **Search**, open **TRAPPIST-1**.
+
+**Say:** "This is a real star with seven real planets. Every body shares one main table, and each type adds its own details."
+
+### 4. Nawail starts a project
+
+**Click:** open **TRAPPIST-1 e**. In "Add to one of my projects…", choose **Hot Jupiters**, then **Add**.
+
+**Say:** "Students can collect bodies into their own projects. The database checks that this project really belongs to Nawail."
+
+### 5. Fatima tries an impossible planet
+
+**Click:** **Log out**, the **fatima** button, **Log in**. Then **catalogue**, **Add body**. Type **Exoplanet**, name `Demo b`, host star **TRAPPIST-1**, eccentricity `1.5`, **Create body**.
+
+**Say:** "Fatima is a researcher, so Fatima can add planets. But an orbit like this can't exist, and the database refuses it."
+
+**Then click:** change eccentricity to `0.1`, **Create body**.
+
+**Say:** "Fix it, and it saves in one go."
+
+### 6. A telescope that didn't exist yet
+
+**Click:** **observations**, **Record observation**. Body **Demo b**, facility **James Webb Space Telescope (JWST)**, a date in **2010**, **Record**.
+
+**Say:** "Webb only started working in 2022, so a 2010 sighting is impossible. Caught by a trigger."
+
+**Then click:** change the year to **2025**, **Record**.
+
+**Say:** "With a real date, it's saved."
+
+### 7. Deleting something with history
+
+**Click:** **catalogue**, search `K2-18`, open **K2-18 b**, **Delete**, OK.
+
+**Say:** "This planet has observations, so it isn't thrown away. It's just marked inactive, and the history stays."
+
+**Then click:** **observations**, **Edit** on the K2-18 b row, change the note, **Save**.
+
+**Say:** "And old notes about it can still be fixed."
+
+### 8. Passwords stay secret
+
+**Click:** **Log out**, **admin**, **Log in**. **users**, **Add user**: `demo_student`, `demo@uni.test`, any password, role student, **Create**. Then the yellow **SQL** button.
+
+**Say:** "This panel shows every query the app ran. See the password? Just stars. It's never sent back to the browser."
+
+**Click:** **Close SQL**.
+
+### 9. Fatima loses access, instantly *(optional)*
+
+**Click:** in the private window, log in as **fatima**, **Add body**, type **Galaxy**, name `Demo Galaxy`, and don't save. In the admin window, on **users**, change fatima's role to **student**. Back in the private window, **Create body**.
+
+**Say:** "The admin changed Fatima's role a second ago, and the very next click is already blocked. No need to log Fatima out."
+
+**Then:** set fatima back to **researcher**.
+
+### 10. Galaxies never vanish *(optional)*
+
+**Click:** **catalogue**, **Milky Way**, **Delete**, OK, then **Restore**.
+
+**Say:** "Galaxies are only ever put to sleep, and only an admin can wake them up."
+
+### 11. Reports
+
+**Click:** **reports**, then two or three reports on the left.
+
+**Say:** "These answer real questions with SQL, like which telescopes found the most planets. Each one shows its query."
+
+### 12. Nothing goes unrecorded
+
+**Click:** **activity log**, then click a row.
+
+**Say:** "Every change we just made is here: who did it, and what it looked like before and after. Even the app can't edit this log."
+
+### Closing
+
+**Say:** "So: one database for the whole sky, with the rules built in, and a friendly app on top. Thank you!"
+
+Before a second take, run `npm --prefix server run db:setup` again.
 
 ## Live demo / viva (longer, about 10 minutes)
 
-Do the video flow, but open the **SQL panel** at each step and point at the query. Then add:
+Do the script above, but open the **SQL panel** at each step and point at the query. Then add:
 
 * **Edit transaction:** edit a star, set mass `-1` → rejected. The name change in the same save was rolled back too. Show the SQL panel: `BEGIN … ROLLBACK`.
 * **RESTRICT vs SET NULL:** Facilities → delete **Hubble Space Telescope** → refused (it has observations). Delete **SuperWASP** → works; open **WASP-12 b** → "Discovered by" is now empty.
-* **Ownership:** as **ali**, open a project of **hina**'s. You won't see it (Projects shows only your own). As admin you see everyone's.
+* **Ownership:** as **nawail**, open a project of **hina**'s. You won't see it (Projects shows only your own). As admin you see everyone's.
 * **Database-level security:** run `npm --prefix server run db:test` (31 checks) and point at these lines. "A student cannot change roles directly in the database" and "Rule 2: a student cannot edit the catalogue directly in the database" prove that the rules hold even outside the app. "The last admin cannot be demoted" and "the app role cannot read password hashes" are also there. Then run `npm --prefix server run test:api` (13 checks of login, permissions and errors).
-* **Users:** as admin, try to delete **dr_sara** → refused (she has observations). Delete **hina** → her projects go too (CASCADE).
+* **Users:** as admin, try to delete **fatima** → refused (this user has observations). Delete **hina** → hina's projects go too (CASCADE).
 
 Afterwards run `npm --prefix server run db:setup` to reset the data.
 

@@ -30,7 +30,7 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
 .words{display:flex;flex-direction:column;gap:22px}
 .who{align-self:flex-start;font:700 15px/1 Nunito,sans-serif;padding:9px 14px;border-radius:99px;background:color-mix(in srgb,var(--mint) 30%,#fff);color:#135c47}
 .who.admin{background:color-mix(in srgb,var(--pink) 25%,#fff);color:#8c1d55}
-.who.sara{background:color-mix(in srgb,var(--butter) 45%,#fff);color:#6b4e00}
+.who.fatima{background:color-mix(in srgb,var(--butter) 45%,#fff);color:#6b4e00}
 .say{font:600 clamp(28px,3.4vw,46px)/1.1 Fredoka,system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance;margin:0}
 .say em{font-style:normal;color:var(--pink)}
 .do{display:flex;gap:12px;align-items:flex-start;font-size:clamp(16px,1.4vw,19px);color:var(--soft)}
@@ -107,16 +107,16 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
   const cards = [
     { kind: 'cover', img: 'dashboard', title: 'Celestial <span>DB</span>', sub: 'Stars, planets, black holes and galaxies, all in one friendly database.' },
     { img: 'catalogue', who: '', say: 'Space data is scattered across lots of websites, and you can only <em>look</em>. We put it in one place, and let people log what they see.', do: 'Just talk over this one' },
-    { img: 'login', who: 'ali', say: 'Meet Ali, a student. Everyone here gets a <em>role</em>.', do: 'Click <b>ali</b>, then <b>Log in</b>' },
-    { img: 'trappist', who: 'ali', say: 'A real star, with its real planets.', do: '<b>Catalogue</b>, search <b>trappist</b>, open <b>TRAPPIST-1</b>' },
-    { img: 'project', who: 'ali', say: 'Students can collect planets into their own <em>projects</em>.', do: 'Open <b>TRAPPIST-1 e</b>, pick <b>Hot Jupiters</b>, <b>Add</b>' },
-    { img: 'nope-orbit', who: 'sara', say: 'That orbit is impossible, so the database says <em>no</em>.', do: 'Log in as <b>dr_sara</b>. <b>Add body</b>: Exoplanet, Demo b, host TRAPPIST-1, eccentricity <b>1.5</b>' },
-    { img: 'created', who: 'sara', say: 'Fix the orbit and it saves in one go.', do: 'Change eccentricity to <b>0.1</b>, <b>Create body</b>' },
-    { img: 'nope-jwst', who: 'sara', say: 'That telescope didn’t exist back then. <em>Caught!</em>', do: '<b>Observations</b>, record Demo b with <b>JWST</b> in <b>2010</b>. Then switch to 2025 and save' },
-    { img: 'asleep', who: 'sara', say: 'It has history, so it isn’t thrown away. It just goes to <em>sleep</em>.', do: 'Open <b>K2-18 b</b>, click <b>Delete</b>' },
-    { img: 'still-editable', who: 'sara', say: 'Old notes about it can still be fixed.', do: '<b>Observations</b>, <b>Edit</b> the K2-18 b note, <b>Save</b>' },
+    { img: 'login', who: 'nawail', say: 'Meet Nawail, a student. Everyone here gets a <em>role</em>.', do: 'Click <b>nawail</b>, then <b>Log in</b>' },
+    { img: 'trappist', who: 'nawail', say: 'A real star, with its real planets.', do: '<b>Catalogue</b>, search <b>trappist</b>, open <b>TRAPPIST-1</b>' },
+    { img: 'project', who: 'nawail', say: 'Students can collect planets into their own <em>projects</em>.', do: 'Open <b>TRAPPIST-1 e</b>, pick <b>Hot Jupiters</b>, <b>Add</b>' },
+    { img: 'nope-orbit', who: 'fatima', say: 'That orbit is impossible, so the database says <em>no</em>.', do: 'Log in as <b>fatima</b>. <b>Add body</b>: Exoplanet, Demo b, host TRAPPIST-1, eccentricity <b>1.5</b>' },
+    { img: 'created', who: 'fatima', say: 'Fix the orbit and it saves in one go.', do: 'Change eccentricity to <b>0.1</b>, <b>Create body</b>' },
+    { img: 'nope-jwst', who: 'fatima', say: 'That telescope didn’t exist back then. <em>Caught!</em>', do: '<b>Observations</b>, record Demo b with <b>JWST</b> in <b>2010</b>. Then switch to 2025 and save' },
+    { img: 'asleep', who: 'fatima', say: 'It has history, so it isn’t thrown away. It just goes to <em>sleep</em>.', do: 'Open <b>K2-18 b</b>, click <b>Delete</b>' },
+    { img: 'still-editable', who: 'fatima', say: 'Old notes about it can still be fixed.', do: '<b>Observations</b>, <b>Edit</b> the K2-18 b note, <b>Save</b>' },
     { img: 'secret', who: 'admin', say: 'Every query is on show. Passwords <em>never</em> are.', do: 'Log in as <b>admin</b>. <b>Users</b>, <b>Add user</b>, then the yellow <b>SQL</b> button' },
-    { img: 'blocked', who: 'admin', say: 'Admin makes Sara a student mid-form. Sara’s next click is <em>stopped</em> straight away.', do: 'Sara in a private window, filling a galaxy. Admin changes Sara’s role. Sara clicks <b>Create</b>. Then set Sara back' },
+    { img: 'blocked', who: 'admin', say: 'Admin makes Fatima a student mid-form. Fatima’s next click is <em>stopped</em> straight away.', do: 'Fatima in a private window, filling a galaxy. Admin changes Fatima’s role. Fatima clicks <b>Create</b>. Then set Fatima back' },
     { img: 'reports', who: 'admin', say: 'Fun questions about space, answered with SQL.', do: '<b>Reports</b>, click a couple' },
     { img: 'activity', who: 'admin', say: 'And the database remembers <em>who</em> changed <em>what</em>.', do: '<b>Activity Log</b>, click a row' },
     { kind: 'end', img: 'dashboard', title: 'Thank <span>you!</span>', sub: 'The rules live in the database, so they always hold.' },
@@ -124,7 +124,7 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
   ];
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const whoLabel = { ali: ['ali', 'Ali, student'], sara: ['sara', 'Sara, researcher'], admin: ['admin', 'Admin'] };
+  const whoLabel = { nawail: ['nawail', 'Nawail, student'], fatima: ['fatima', 'Fatima, researcher'], admin: ['admin', 'Admin'] };
   const stamp = '<svg class="stamp" aria-hidden="true"><use href="#planet"/></svg>';
   const photo = (c) => `<figure class="photo" style="margin:0;position:relative"><span class="tape"></span><img src="img/${c.img}.jpg" alt="" loading="lazy"></figure>`;
 
@@ -142,7 +142,7 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--sky2),var(--sky) 60%);c
       return `<section class="slide back" id="backstage" aria-label="Before you record"><div class="card">${stamp}
         <div class="words"><h2 class="title" style="font-size:clamp(32px,3.6vw,46px)">Before you hit <span>record</span></h2>
         <ol class="steps">${commands.map(([label, cmd]) => `<li><p>${esc(label)}</p><div class="cmd"><code>${esc(cmd)}</code><button class="btn copy" data-cmd="${esc(cmd)}">Copy</button></div></li>`).join('')}</ol>
-        <p class="sub" style="font-size:17px">Two browser windows side by side: a normal one and a private one, for Sara.</p></div></div></section>`;
+        <p class="sub" style="font-size:17px">Two browser windows side by side: a normal one and a private one, for Fatima.</p></div></div></section>`;
     }
     if (c.kind) {
       return `<section class="slide big" aria-label="${c.kind === 'cover' ? 'Cover' : 'The end'}"><div class="card">

@@ -8,8 +8,8 @@ import { Alert, Field } from '../components/ui.jsx';
 
 const DEMO = [
   ['admin', 'admin123', 'admin'],
-  ['dr_sara', 'research123', 'researcher'],
-  ['ali', 'student123', 'student'],
+  ['fatima', 'research123', 'researcher'],
+  ['nawail', 'student123', 'student'],
 ];
 
 export default function Login() {

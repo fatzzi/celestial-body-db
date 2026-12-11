@@ -53,8 +53,8 @@ async function main() {
   await client.connect();
 
   const admin = await id('app_user', 'user_id', 'username', 'admin');
-  const researcher = await id('app_user', 'user_id', 'username', 'dr_sara');
-  const student = await id('app_user', 'user_id', 'username', 'ali');
+  const researcher = await id('app_user', 'user_id', 'username', 'fatima');
+  const student = await id('app_user', 'user_id', 'username', 'nawail');
   const milkyWay = await id('celestial_body', 'body_id', 'name', 'Milky Way');
   const proxima = await id('celestial_body', 'body_id', 'name', 'Proxima Cen');
   const jwst = await id('facility', 'facility_id', 'name', 'James Webb Space Telescope (JWST)');

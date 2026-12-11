@@ -225,7 +225,7 @@ This is report section 7. For each screen: purpose, who can use it, actions, nav
   UPDATE app_user SET role = $1 WHERE user_id = $2;                                       -- UPDATE (CHECK chk_user_role)
   DELETE FROM app_user WHERE user_id = $1;                                                -- DELETE (projects CASCADE; RESTRICT if observations)
   ```
-* **Try in the demo:** deleting `dr_sara` fails because she has observations; deleting `hina` works and her projects disappear with her.
+* **Try in the demo:** deleting `fatima` fails because this user has observations; deleting `hina` works and that user's projects disappear too.
 
 ## 13. Activity Log (`Activity.jsx` → `routes/activity.js`, admin only)
 * **Purpose:** see who changed what. Rows are written **only** by the audit trigger.

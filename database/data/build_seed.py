@@ -48,9 +48,9 @@ def n(x, digits=None, positive=False):
 USERS = [
     # username, email, password, role, institution
     ("admin",    "admin@celestial.test",  "admin123",    "admin",      "IBA Karachi"),
-    ("dr_sara",  "sara@celestial.test",   "research123", "researcher", "Institute of Space Science"),
+    ("fatima",  "fatima@celestial.test",   "research123", "researcher", "Institute of Space Science"),
     ("dr_omar",  "omar@celestial.test",   "research123", "researcher", "IBA Karachi"),
-    ("ali",      "ali@celestial.test",    "student123",  "student",    "IBA Karachi"),
+    ("nawail",      "nawail@celestial.test",    "student123",  "student",    "IBA Karachi"),
     ("hina",     "hina@celestial.test",   "student123",  "student",    "IBA Karachi"),
 ]
 
@@ -144,32 +144,32 @@ EXTRA_STARS = [
 # Demo observations: observer, body, facility, timestamp, band, notes
 # --------------------------------------------------------------------------
 OBSERVATIONS = [
-    ("dr_sara", "TRAPPIST-1 e",   "James Webb Space Telescope (JWST)", "2023-07-14 21:10", "infrared",    "Transit spectroscopy, no thick H2 atmosphere detected."),
-    ("dr_sara", "TRAPPIST-1 b",   "James Webb Space Telescope (JWST)", "2022-11-08 03:42", "infrared",    "Secondary eclipse at 15 micron; dayside close to bare rock."),
-    ("dr_sara", "K2-18 b",        "James Webb Space Telescope (JWST)", "2023-01-20 14:05", "infrared",    "Methane and CO2 features in transmission spectrum."),
-    ("dr_sara", "Proxima Cen b",  "La Silla Observatory",              "2016-03-02 06:30", "optical",     "Radial velocity follow-up with HARPS."),
-    ("dr_sara", "Proxima Cen",    "Chandra X-ray Observatory",         "2019-05-01 12:00", "x-ray",       "Large stellar flare recorded."),
+    ("fatima", "TRAPPIST-1 e",   "James Webb Space Telescope (JWST)", "2023-07-14 21:10", "infrared",    "Transit spectroscopy, no thick H2 atmosphere detected."),
+    ("fatima", "TRAPPIST-1 b",   "James Webb Space Telescope (JWST)", "2022-11-08 03:42", "infrared",    "Secondary eclipse at 15 micron; dayside close to bare rock."),
+    ("fatima", "K2-18 b",        "James Webb Space Telescope (JWST)", "2023-01-20 14:05", "infrared",    "Methane and CO2 features in transmission spectrum."),
+    ("fatima", "Proxima Cen b",  "La Silla Observatory",              "2016-03-02 06:30", "optical",     "Radial velocity follow-up with HARPS."),
+    ("fatima", "Proxima Cen",    "Chandra X-ray Observatory",         "2019-05-01 12:00", "x-ray",       "Large stellar flare recorded."),
     ("dr_omar", "M87*",           "Event Horizon Telescope",           "2017-04-11 02:00", "radio",       "1.3 mm VLBI campaign; ring-like shadow."),
     ("dr_omar", "Sagittarius A*", "Event Horizon Telescope",           "2017-04-07 05:15", "radio",       "Variable source; imaging needs dynamic model."),
     ("dr_omar", "Cygnus X-1",     "Chandra X-ray Observatory",         "2021-09-14 18:20", "x-ray",       "High/soft state spectrum."),
     ("dr_omar", "Messier 87",     "Hubble Space Telescope",            "2015-06-03 10:00", "optical",     "Relativistic jet imaging."),
     ("dr_omar", "Andromeda Galaxy (M31)", "Hubble Space Telescope",    "2014-10-22 08:45", "ultraviolet", "PHAT survey field, young star clusters."),
     ("dr_omar", "Centaurus A",    "Atacama Large Millimeter Array (ALMA)", "2018-02-11 04:10", "microwave", "Molecular gas in the dust lane."),
-    ("dr_sara", "Betelgeuse",     "Hubble Space Telescope",            "2020-01-27 16:00", "ultraviolet", "Great Dimming: dense outflow on southern hemisphere."),
-    ("dr_sara", "Vega",           "Spitzer Space Telescope",           "2005-04-18 09:30", "infrared",    "Debris disk excess at 24 micron."),
+    ("fatima", "Betelgeuse",     "Hubble Space Telescope",            "2020-01-27 16:00", "ultraviolet", "Great Dimming: dense outflow on southern hemisphere."),
+    ("fatima", "Vega",           "Spitzer Space Telescope",           "2005-04-18 09:30", "infrared",    "Debris disk excess at 24 micron."),
     ("admin",   "Sun",            "Gaia",                              "2020-01-01 00:00", "optical",     "Calibration reference entry."),
     ("dr_omar", "Gaia BH3",       "Gaia",                              "2023-12-15 11:00", "optical",     "Astrometric wobble of companion star."),
-    ("dr_sara", "Kepler-452 b",   "Kepler",                            "2013-05-10 07:00", "optical",     "Long-cadence photometry, 385 d transits."),
-    ("dr_sara", "55 Cnc e",       "Spitzer Space Telescope",           "2011-01-06 23:00", "infrared",    "Thermal emission from the dayside of a hot super-Earth."),
+    ("fatima", "Kepler-452 b",   "Kepler",                            "2013-05-10 07:00", "optical",     "Long-cadence photometry, 385 d transits."),
+    ("fatima", "55 Cnc e",       "Spitzer Space Telescope",           "2011-01-06 23:00", "infrared",    "Thermal emission from the dayside of a hot super-Earth."),
 ]
 
 # --------------------------------------------------------------------------
 # Demo projects: owner, title, description, status, start date, bodies
 # --------------------------------------------------------------------------
 PROJECTS = [
-    ("ali", "Potentially habitable worlds", "Rocky planets near the habitable zone of nearby stars.",
+    ("nawail", "Potentially habitable worlds", "Rocky planets near the habitable zone of nearby stars.",
      "active", "2026-09-15", ["TRAPPIST-1 e", "TRAPPIST-1 f", "Proxima Cen b", "Kepler-452 b", "Kepler-186 f", "TOI-700 d", "K2-18 b"]),
-    ("ali", "Hot Jupiters", "Giant planets on very short orbits.",
+    ("nawail", "Hot Jupiters", "Giant planets on very short orbits.",
      "planning", "2026-10-01", ["55 Cnc b", "HD 209458 b", "HD 189733 b", "WASP-12 b", "KELT-9 b"]),
     ("hina", "Black hole mass ladder", "Comparing stellar, intermediate and supermassive black holes.",
      "active", "2026-09-20", ["Cygnus X-1", "Gaia BH1", "HLX-1", "Sagittarius A*", "M87*"]),

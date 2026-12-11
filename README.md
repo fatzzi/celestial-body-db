@@ -88,9 +88,9 @@ These are local test accounts created by the seed data.
 | Username | Password | Role |
 |---|---|---|
 | admin | admin123 | admin |
-| dr_sara | research123 | researcher |
+| fatima | research123 | researcher |
 | dr_omar | research123 | researcher |
-| ali | student123 | student |
+| nawail | student123 | student |
 | hina | student123 | student |
 
 ## Where to read next

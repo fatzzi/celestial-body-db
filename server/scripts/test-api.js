@@ -59,7 +59,7 @@ async function main() {
   console.log('Celestial Body Database: API checks\n');
 
   const adminToken = await login('admin', 'admin123');
-  const studentToken = await login('ali', 'student123');
+  const studentToken = await login('nawail', 'student123');
   const created = [];   // user ids to delete at the end
 
   await test('Requests without a token are refused (401)', async () => {
