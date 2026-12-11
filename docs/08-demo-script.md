@@ -128,7 +128,7 @@ Reset with `db:setup` first. Open the yellow **SQL** panel only where it says so
 | Create a project | Change title to `TRAPPIST worlds` → **Create** | "Now it is an `INSERT` into `project`. The `owner_id` foreign key ties it to Nawail." |
 | Many-to-many | **Add a body…** → **TRAPPIST-1 e** → **Add** → open **SQL**, look at the `POST` entry | "Projects and bodies are many-to-many, resolved by the junction table `project_body`. The stored procedure `sp_add_body_to_project` checks that Nawail owns the project before inserting." |
 | Observations | **observations** | "An observation links three entities through foreign keys: a body, a facility and a user. Only researchers and admins can insert them, so as a student Nawail can read them but has no Record button." |
-| Facilities | **facilities** | "Facilities are telescopes, observatories and space missions. Discoveries and observations are counts from the view `v_facility_stats`, using `LEFT JOIN` and `COUNT`." |
+| Facilities | **facilities** | "Facilities are telescopes, observatories and space missions. Discoveries and observations are counts from the view `v_facility_stats`, using correlated subqueries with `COUNT(*)`." |
 | Reports | **reports** → **Stars hosting three or more planets** → **Discovery facilities ranked** | "The first uses `GROUP BY` with `HAVING`. The second uses the window function `RANK() OVER (ORDER BY …)`." |
 | End | **Log out** | "So a student can read the whole catalogue and manage their own projects, and every rule is enforced by the database itself." |
 
