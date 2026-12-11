@@ -151,6 +151,20 @@ Reset with `db:setup` first. Miss Maria logs in with the **maria** button.
 | Activity log | **activity log** → click the top row | "Every `INSERT`, `UPDATE` and `DELETE` we just made was written by an `AFTER` audit trigger into `activity_log`: who did it, on which table, and the row before and after, stored as `JSONB`. The app account can only read this table." |
 | End | **Log out** | "So the admin manages users and data, but even the admin cannot break the database's rules." |
 
+## Ending conclusion (about 40 seconds)
+
+Say this at the very end of the video, after the last role.
+
+> "To conclude: the Celestial Body Database brings stars, exoplanets, black holes and galaxies into one PostgreSQL database, loaded with real NASA data.
+>
+> We modelled them with a **supertype and subtypes**, linked observations, facilities, users and projects with **foreign keys**, and resolved the many-to-many relationship between projects and bodies with a **junction table**.
+>
+> Our business rules are enforced inside the database, not just in the app: **CHECK and UNIQUE constraints** reject invalid data, **stored procedures** insert related rows in one transaction, **triggers** handle soft deletes and the audit log, and **role-based permissions** decide what a student, a researcher and an admin can do.
+>
+> As we saw with Nawail, Fatima and Miss Maria, each role gets exactly the access it needs, and even the admin cannot break the rules.
+>
+> Thank you."
+
 ## Live demo / viva (longer, about 10 minutes)
 
 Do the script above, but open the **SQL panel** at each step and point at the query. Then add:
