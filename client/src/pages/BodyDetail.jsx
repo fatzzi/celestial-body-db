@@ -48,7 +48,7 @@ export default function BodyDetail() {
   return (
     <>
       <p className="crumbs"><Link to="/bodies">Catalogue</Link> / {b.name}</p>
-      <PageHeader title={b.name} subtitle={<><TypeBadge type={b.body_type} /> {!b.is_active && <span className="badge muted-badge">inactive</span>} added {fmtDate(b.created_at)}</>}>
+      <PageHeader title={b.name} art={b.body_type} subtitle={<><TypeBadge type={b.body_type} /> {!b.is_active && <span className="badge muted-badge">inactive</span>} added {fmtDate(b.created_at)}</>}>
         <CrudTag ops="CRUD" />
         {canEdit && <Link className="btn" to={`/bodies/${id}/edit`}>Edit</Link>}
         {canEdit && b.is_active && <button className="btn danger" onClick={remove} disabled={busy}>Delete</button>}
@@ -70,7 +70,7 @@ export default function BodyDetail() {
                     : f.key === 'galaxy_id' && b.galaxy_id ? <BodyLink id={b.galaxy_id} name={b.galaxy_name} />
                     : f.display ? b[f.display] || '—'
                     : f.key === 'morphology' ? b.morphology?.replace('_', ' ')
-                    : fmt(b[f.key])}
+                    : f.key.endsWith('year') ? b[f.key] ?? '—' : fmt(b[f.key])}
                   {f.unit && b[f.key] != null && !f.options && <span className="unit"> {f.unit}</span>}
                 </dd>
               </div>

@@ -16,7 +16,7 @@ export default function Reports() {
 
   return (
     <>
-      <PageHeader title="Reports" subtitle="Analytical queries over the catalogue. Each one demonstrates a different SQL feature.">
+      <PageHeader title="Reports" art="chart" subtitle="Questions answered with SQL.">
         <CrudTag ops="R" />
       </PageHeader>
 

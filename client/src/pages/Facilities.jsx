@@ -34,7 +34,7 @@ export default function Facilities() {
 
   return (
     <>
-      <PageHeader title="Facilities" subtitle="Telescopes, observatories and survey missions.">
+      <PageHeader title="Facilities" art="dome" subtitle="Telescopes and space missions.">
         <CrudTag ops={isAdmin ? 'CRUD' : 'R'} />
         {isAdmin && !form && <button className="btn primary" onClick={() => { setForm(empty); setEditingId(null); }}>Add facility</button>}
       </PageHeader>

@@ -65,7 +65,7 @@ export default function Observations() {
 
   return (
     <>
-      <PageHeader title="Observations" subtitle="Each observation links one body, one facility and one user.">
+      <PageHeader title="Observations" art="telescope" subtitle="Who saw what, and where from.">
         <CrudTag ops={canEdit ? 'CRUD' : 'R'} />
         {canEdit && !form && <button className="btn primary" onClick={() => { setForm(empty); setEditingId(null); }}>Record observation</button>}
       </PageHeader>

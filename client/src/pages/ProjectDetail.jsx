@@ -45,7 +45,7 @@ export default function ProjectDetail() {
   return (
     <>
       <p className="crumbs"><Link to="/projects">Projects</Link> / {p.title}</p>
-      <PageHeader title={p.title} subtitle={<>owner {p.owner_name} · started {fmtDate(p.start_date)} · <span className={`status status-${p.status}`}>{p.status}</span></>}>
+      <PageHeader title={p.title} art="rocket" subtitle={<>owner {p.owner_name} · started {fmtDate(p.start_date)} · <span className={`status status-${p.status}`}>{p.status}</span></>}>
         <CrudTag ops="CRUD" />
         {!edit && <button className="btn" onClick={() => setEdit({ title: p.title, description: p.description || '', status: p.status, start_date: p.start_date })}>Edit</button>}
         <button className="btn danger" onClick={removeProject} disabled={busy}>Delete</button>

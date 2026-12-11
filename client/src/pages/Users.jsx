@@ -33,7 +33,7 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Every user has exactly one role (Rule 1).">
+      <PageHeader title="Users" art="people" subtitle="One role each (Rule 1).">
         <CrudTag ops="CRUD" />
         {!form && <button className="btn primary" onClick={() => setForm({ username: '', email: '', password: '', role: 'researcher', institution: '' })}>Add user</button>}
       </PageHeader>

@@ -27,7 +27,7 @@ export default function Projects() {
 
   return (
     <>
-      <PageHeader title={isAdmin ? 'All projects' : 'My projects'} subtitle="Group celestial bodies you are studying.">
+      <PageHeader title={isAdmin ? 'All projects' : 'My projects'} art="rocket" subtitle="Bodies you are studying, grouped.">
         <CrudTag ops="CRUD" />
         {!form && <button className="btn primary" onClick={() => setForm({ title: '', description: '', status: 'planning' })}>New project</button>}
       </PageHeader>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { get } from '../api.js';
 import { useAuth } from '../App.jsx';
+import { Orb } from '../components/Art.jsx';
 import { CrudTag, LoadError, Loading, PageHeader, TYPE_LABEL, TypeBadge, useLoad } from '../components/ui.jsx';
 
 export default function Catalogue() {
@@ -28,17 +29,23 @@ export default function Catalogue() {
 
   return (
     <>
-      <PageHeader title="Catalogue" subtitle="Every celestial body. Click a name for details.">
+      <PageHeader title="Catalogue" art="galaxy" subtitle="Pick a body to explore.">
         <CrudTag ops="R" />
         {canEdit && <Link className="btn primary" to="/bodies/new">Add body</Link>}
       </PageHeader>
 
+      <div className="orb-picker" role="group" aria-label="Type">
+        {['', ...Object.keys(TYPE_LABEL)].map((k) => (
+          <button key={k || 'all'} type="button" className={type === k ? 'on' : ''} aria-pressed={type === k}
+            onClick={() => update({ type: k })}>
+            {k ? <Orb type={k} size={56} /> : <span className="orb-all"><Orb type="star" size={26} /><Orb type="exoplanet" size={26} /><Orb type="black_hole" size={26} /><Orb type="galaxy" size={26} /></span>}
+            <span>{k ? (k === 'galaxy' ? 'Galaxies' : `${TYPE_LABEL[k]}s`) : 'Everything'}</span>
+          </button>
+        ))}
+      </div>
+
       <form className="filters card" onSubmit={(e) => { e.preventDefault(); update({ q }); }}>
         <input placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select value={type} onChange={(e) => update({ type: e.target.value })} aria-label="Type">
-          <option value="">All types</option>
-          {Object.entries(TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
         <select value={status} onChange={(e) => update({ status: e.target.value })} aria-label="Status">
           <option value="active">Active</option>
           <option value="inactive">Inactive (soft deleted)</option>
@@ -49,7 +56,7 @@ export default function Catalogue() {
 
       {!data ? (error ? <LoadError message={error} onRetry={reload} /> : <Loading />) : (
         <section className="card">
-          <p className="small muted">{data.total} bodies found</p>
+          <p className="found"><b>{data.total}</b> found</p>
           <table>
             <thead><tr><th>Name</th><th>Type</th><th>Summary</th><th>Galaxy</th><th className="num">Obs.</th></tr></thead>
             <tbody>

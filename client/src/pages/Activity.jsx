@@ -25,7 +25,7 @@ export default function Activity() {
 
   return (
     <>
-      <PageHeader title="Activity log" subtitle="Filled automatically by the audit trigger. The app can read it but cannot change it.">
+      <PageHeader title="Activity log" art="scroll" subtitle="Every change, written by a trigger.">
         <CrudTag ops="R" />
       </PageHeader>
       <div className="filters card">

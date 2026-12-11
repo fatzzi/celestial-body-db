@@ -1,6 +1,7 @@
 // Small shared UI pieces
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Art, Icon, Orb } from './Art.jsx';
 
 export const TYPE_LABEL = {
   star: 'Star',
@@ -10,7 +11,11 @@ export const TYPE_LABEL = {
 };
 
 export function TypeBadge({ type }) {
-  return <span className={`badge type-${type}`}>{TYPE_LABEL[type] || type}</span>;
+  return (
+    <span className={`badge type-${type}`}>
+      <Orb type={type} size={18} />{TYPE_LABEL[type] || type}
+    </span>
+  );
 }
 
 export function BodyLink({ id, name }) {
@@ -28,7 +33,11 @@ export function Alert({ kind = 'error', children, onClose }) {
 }
 
 export function Loading() {
-  return <p className="muted">Loading…</p>;
+  return (
+    <p className="loading" role="status">
+      <Icon name="sparkle" size={28} /> Loading…
+    </p>
+  );
 }
 
 // Shown when a page's data could not be loaded, with a way to try again.
@@ -116,10 +125,12 @@ export function Field({ label, hint, children }) {
   );
 }
 
-export function PageHeader({ title, subtitle, children }) {
+// art: a body type ('star', 'galaxy'...) or an icon name ('telescope'...)
+export function PageHeader({ title, subtitle, art, children }) {
   return (
     <div className="page-header">
-      <div>
+      <div className="page-title">
+        {art && <span className="page-art"><Art name={art} /></span>}
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
       </div>
