@@ -82,6 +82,14 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Setup failed:', err.message);
+  const codes = [err.code, ...(err.errors || []).map((e) => e.code)];
+  let msg = err.message || codes.filter(Boolean).join(', ') || String(err);
+  if (codes.includes('ECONNREFUSED')) {
+    msg = `Cannot reach PostgreSQL at ${process.env.DB_HOST}:${process.env.DB_PORT}. `
+      + 'Is PostgreSQL installed and its service running?';
+  } else if (err.code === '28P01') {
+    msg = 'Wrong PostgreSQL password. Check PG_ADMIN_PASSWORD in server/.env.';
+  }
+  console.error('Setup failed:', msg);
   process.exit(1);
 });
