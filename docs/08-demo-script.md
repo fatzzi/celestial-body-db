@@ -113,6 +113,25 @@ Read the **Say** lines in your own words. Each scene is about 15 seconds. Scenes
 
 Before a second take, run `npm --prefix server run db:setup` again.
 
+## Student part only (Nawail, about 3 minutes)
+
+Reset with `db:setup` first. Open the yellow **SQL** panel only where it says so.
+
+| Scene | Click | Say |
+|---|---|---|
+| Log in | **nawail** button → **Log in** | "We log in as Nawail, a user with the **student** role. The password is checked by the function `fn_authenticate`, which compares it with a bcrypt hash stored in the `app_user` table." |
+| Dashboard | Open **SQL**, then close it | "Each tile is an aggregate query: `COUNT(*)` on `celestial_body`, `GROUP BY body_type`. The SQL panel shows the exact parameterised queries the server ran, which protects against SQL injection." |
+| Filter by type | Click the **stars** tile | "Clicking a tile filters the catalogue with a `WHERE body_type = 'star'` predicate, read from the view `v_body_overview`." |
+| Supertype and subtype | **Everything** → search `trappist` → open **TRAPPIST-1** | "`celestial_body` is the **supertype**. Star, exoplanet, black hole and galaxy are **subtypes**, each sharing the same primary key. The planets list is a one-to-many relationship: each exoplanet has a foreign key `host_star_id` to its star. Derived values, like distance in light years, are computed in a view, not stored." |
+| A planet | Open **TRAPPIST-1 e** → scroll to **Observations** | "The host star is a link because it is a foreign key. At the bottom are the observations of this planet, recorded by Fatima, a researcher." |
+| UNIQUE constraint | **projects** → **New project** → title `Hot Jupiters` → **Create** | "A `UNIQUE (owner_id, title)` constraint means one user cannot have two projects with the same title, so the database rejects this." |
+| Create a project | Change title to `TRAPPIST worlds` → **Create** | "Now it is an `INSERT` into `project`. The `owner_id` foreign key ties it to Nawail." |
+| Many-to-many | **Add a body…** → **TRAPPIST-1 e** → **Add** → open **SQL**, look at the `POST` entry | "Projects and bodies are many-to-many, resolved by the junction table `project_body`. The stored procedure `sp_add_body_to_project` checks that Nawail owns the project before inserting." |
+| Observations | **observations** | "An observation links three entities through foreign keys: a body, a facility and a user. Only researchers and admins can insert them, so as a student Nawail can read them but has no Record button." |
+| Facilities | **facilities** | "Facilities are telescopes, observatories and space missions. Discoveries and observations are counts from the view `v_facility_stats`, using `LEFT JOIN` and `COUNT`." |
+| Reports | **reports** → **Stars hosting three or more planets** → **Discovery facilities ranked** | "The first uses `GROUP BY` with `HAVING`. The second uses the window function `RANK() OVER (ORDER BY …)`." |
+| End | **Log out** | "So a student can read the whole catalogue and manage their own projects, and every rule is enforced by the database itself." |
+
 ## Live demo / viva (longer, about 10 minutes)
 
 Do the script above, but open the **SQL panel** at each step and point at the query. Then add:
